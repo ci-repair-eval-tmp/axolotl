@@ -16,6 +16,7 @@ from axolotl.utils.data import load_tokenized_prepared_datasets
 from axolotl.utils.data.rl import load_prepare_preference_datasets
 from axolotl.utils.dict import DictDefault
 
+from tests.conftest import snapshot_download_w_retry
 from tests.constants import (
     ALPACA_MESSAGES_CONFIG_OG,
     ALPACA_MESSAGES_CONFIG_REVISION,
@@ -411,10 +412,14 @@ class TestDatasetPreparation:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_ds_path = Path(tmp_dir) / "mhenrichsen/alpaca_2k_test"
             tmp_ds_path.mkdir(parents=True, exist_ok=True)
-            snapshot_path = snapshot_download(
+            # Fetch the snapshot from the local HF cache (falling back to the Hub
+            # when it isn't cached yet). Passing `local_dir` here would require
+            # network access even in offline mode and can raise
+            # LocalEntryNotFoundError, so copy the snapshot into the local
+            # folder manually instead.
+            snapshot_path = snapshot_download_w_retry(
                 repo_id="mhenrichsen/alpaca_2k_test",
                 repo_type="dataset",
-                local_dir=tmp_ds_path,
             )
             shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)
 
