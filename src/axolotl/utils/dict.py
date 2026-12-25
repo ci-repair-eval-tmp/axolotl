@@ -3,6 +3,19 @@
 from addict import Dict
 
 
+def remove_none_values(obj):
+    """
+    Remove null from a dictionary-like obj or list.
+    These can appear due to Dataset loading causing schema merge.
+    See https://github.com/axolotl-ai-cloud/axolotl/pull/2909
+    """
+    if hasattr(obj, "items"):
+        return {k: remove_none_values(v) for k, v in obj.items() if v is not None}
+    if isinstance(obj, list):
+        return [remove_none_values(elem) for elem in obj]
+    return obj
+
+
 class DictDefault(Dict):
     """
     A Dict that returns None instead of returning empty Dict for missing keys.
