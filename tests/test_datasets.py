@@ -411,10 +411,12 @@ class TestDatasetPreparation:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_ds_path = Path(tmp_dir) / "mhenrichsen/alpaca_2k_test"
             tmp_ds_path.mkdir(parents=True, exist_ok=True)
+            # Download to the cache and copy the snapshot into the temporary
+            # folder. Passing ``local_dir`` here would make snapshot_download
+            # reject the empty temporary directory while offline.
             snapshot_path = snapshot_download(
                 repo_id="mhenrichsen/alpaca_2k_test",
                 repo_type="dataset",
-                local_dir=tmp_ds_path,
             )
             shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)
 
