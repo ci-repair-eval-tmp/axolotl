@@ -30,3 +30,12 @@ SPECIAL_TOKENS = {
     "eos_token": "</s>",
     "unk_token": "<unk>",
 }
+
+# Minimal tatsu-lab/alpaca dataset configuration shared by e2e tests
+ALPACA_DATASETS = [
+    {
+        "path": "tatsu-lab/alpaca",
+        "type": "alpaca",
+        "split": "train[:10%]",
+    },
+]

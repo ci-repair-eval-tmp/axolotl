@@ -9,7 +9,8 @@ from transformers.testing_utils import get_torch_dist_unique_port
 
 from axolotl.utils.dict import DictDefault
 
-from ...utils import check_tensorboard
+from tests.constants import ALPACA_DATASETS
+from tests.e2e.utils import check_tensorboard
 
 
 class TestSequenceParallelism:
@@ -42,13 +43,7 @@ class TestSequenceParallelism:
                 "lora_target_linear": True,
                 "lora_modules_to_save": ["embed_tokens", "lm_head"],
                 "special_tokens": {"pad_token": "<|endoftext|>"},
-                "datasets": [
-                    {
-                        "path": "tatsu-lab/alpaca",
-                        "type": "alpaca",
-                        "split": "train[:10%]",
-                    },
-                ],
+                "datasets": ALPACA_DATASETS,
                 "num_epochs": 1,
                 "max_steps": 8,
                 "micro_batch_size": micro_batch_size,
