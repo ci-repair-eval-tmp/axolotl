@@ -1,3 +1,5 @@
+# pylint: disable=too-many-lines
+
 """Module with validation methods for config pydantic model."""
 
 import logging
