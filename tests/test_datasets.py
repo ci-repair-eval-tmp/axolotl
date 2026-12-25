@@ -405,17 +405,23 @@ class TestDatasetPreparation:
                 shutil.rmtree(tmp_ds_path)
 
     @enable_hf_offline
-    def test_loading_local_dataset_folder(self, tokenizer):
+    def test_loading_local_dataset_folder(
+        self, tokenizer, download_ds_fixture_bundle: Path
+    ):
         """Verify that a dataset downloaded to a local folder can be loaded"""
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_ds_path = Path(tmp_dir) / "mhenrichsen/alpaca_2k_test"
             tmp_ds_path.mkdir(parents=True, exist_ok=True)
-            snapshot_path = snapshot_download(
-                repo_id="mhenrichsen/alpaca_2k_test",
-                repo_type="dataset",
-                local_dir=tmp_ds_path,
-            )
+            # Prefer the locally cached dataset fixture. If it's unavailable,
+            # fall back to the cached Hub snapshot. Downloading directly into
+            # an empty `local_dir` is not supported in offline mode.
+            snapshot_path = download_ds_fixture_bundle / "mhenrichsen__alpaca_2k_test"
+            if not snapshot_path.exists():
+                snapshot_path = snapshot_download(
+                    repo_id="mhenrichsen/alpaca_2k_test",
+                    repo_type="dataset",
+                )
             shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)
 
             prepared_path = Path(tmp_dir) / "prepared"
