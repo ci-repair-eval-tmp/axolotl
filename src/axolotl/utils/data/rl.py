@@ -300,16 +300,15 @@ def _load_or_create_dataset_split(
     )
 
     # Try loading from hub if push_dataset_to_hub is configured
-    dataset = None
     if cfg.push_dataset_to_hub:
         dataset = _try_load_from_hub(cfg, dataset_hash, split)
+        if dataset is not None:
+            return dataset
 
     # Attempt to load preprocessed dataset
-    if dataset is None:
-        dataset = load_preprocessed_dataset(cfg, dataset_hash)
+    dataset = load_preprocessed_dataset(cfg, dataset_hash)
+    if dataset is not None:
+        return dataset
 
     # Otherwise, load it
-    if dataset is None:
-        dataset = _load_split(cfg, split=split)
-
-    return dataset
+    return _load_split(cfg, split=split)
