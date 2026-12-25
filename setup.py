@@ -163,6 +163,7 @@ setup(
     version=get_package_version(),
     package_dir={"": "src"},
     packages=find_packages("src"),
+    package_data={"axolotl.utils.chat_templates": ["templates/*.jinja"]},
     install_requires=install_requires,
     dependency_links=dependency_links,
     entry_points={

@@ -2,7 +2,7 @@
 utility functions for chat templates
 """
 
-import os
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, Optional
 
 from axolotl.utils.logging import get_logger
@@ -16,10 +16,20 @@ _JINJA_TEMPALTE_CHOICE = "jinja"
 _DEFAULT_TEMPLATE_CHOICE = "tokenizer_default"
 _DEFAULT_FALLBACK_CHATML_TEMPLATE_CHOICE_PREFIX = "tokenizer_default_fallback_"
 
+_TEMPLATES_DIR = Path(__file__).parent / "templates"
+_TEMPLATES_WITH_TRAILING_NEWLINE = {
+    "gemma3",
+    "jamba",
+    "llama3_2_vision",
+    "llama4",
+    "qwen_25",
+}
 _CHAT_TEMPLATES: dict[str, str] = {}
-for filename in [f for f in os.listdir("./templates") if f.endswith(".jinja")]:
-    with open(f"./templates/{filename}", "r", encoding="utf-8") as f:
-        _CHAT_TEMPLATES[filename[:-6]] = f.read()
+for template_file in sorted(_TEMPLATES_DIR.glob("*.jinja")):
+    template = template_file.read_text(encoding="utf-8").removesuffix("\n")
+    if template_file.stem in _TEMPLATES_WITH_TRAILING_NEWLINE:
+        template += "\n"
+    _CHAT_TEMPLATES[template_file.stem] = template
 
 
 def get_chat_template(
