@@ -108,6 +108,8 @@ def normalize_config(cfg):
     cfg.local_rank = int(os.environ.get("LOCAL_RANK", 0))
     cfg.eval_table_size = cfg.eval_table_size or 0
     cfg.eval_max_new_tokens = cfg.eval_max_new_tokens or 128
+    cfg.sequence_parallel_degree = cfg.sequence_parallel_degree or 1
+    cfg.tensor_parallel_size = cfg.tensor_parallel_size or 1
     cfg.eval_causal_lm_metrics = cfg.eval_causal_lm_metrics or [
         "sacrebleu",
         "comet",

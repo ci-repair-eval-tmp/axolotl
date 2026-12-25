@@ -806,7 +806,8 @@ class OptimizationValidationMixin:
                     ds_config["tensor_parallel"] = {"autotp_size": tensor_parallel_size}
                     should_save = True
                 if (
-                    "gather_16bit_weights_on_model_save"
+                    ds_config.get("zero_optimization") is not None
+                    and "gather_16bit_weights_on_model_save"
                     not in ds_config["zero_optimization"]
                 ):
                     ds_config["zero_optimization"][
@@ -1076,7 +1077,7 @@ class ComplexValidationMixin:
         return self
 
     @model_validator(mode="after")
-    def check_tensor_parallel_size(self):
+    def check_tensor_parallel_size_default(self):
         if not self.tensor_parallel_size:
             self.tensor_parallel_size = 1
         return self
