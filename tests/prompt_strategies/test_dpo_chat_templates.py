@@ -103,7 +103,7 @@ class TestAssistantDPOChatTemplateLlama3:
 
     def test_llama3_defaults(self, llama3_tokenizer, assistant_dataset):
         # pylint: disable=duplicate-code
-        transform_fn = default(
+        transform_fn, map_kwargs = default(
             DictDefault(
                 {
                     "chat_template": "llama3",
@@ -115,6 +115,7 @@ class TestAssistantDPOChatTemplateLlama3:
                 }
             )
         )
+        assert map_kwargs == {"remove_columns": ["messages"]}
         result = transform_fn(assistant_dataset[0], tokenizer=llama3_tokenizer)
         assert result["prompt"] == (
             "<|begin_of_text|>"
@@ -128,7 +129,7 @@ class TestAssistantDPOChatTemplateLlama3:
 
     def test_llama3_configured(self, llama3_tokenizer, custom_assistant_dataset):
         # pylint: disable=duplicate-code
-        transform_fn = default(
+        transform_fn, map_kwargs = default(
             DictDefault(
                 {
                     "chat_template": "llama3",
@@ -150,6 +151,7 @@ class TestAssistantDPOChatTemplateLlama3:
                 }
             )
         )
+        assert map_kwargs == {"remove_columns": ["conversation"]}
         result = transform_fn(custom_assistant_dataset[0], tokenizer=llama3_tokenizer)
         assert result["prompt"] == (
             "<|begin_of_text|>"
@@ -169,7 +171,7 @@ class TestAssistantDPOChatTemplatePhi3:
 
     def test_phi3_defaults(self, phi3_tokenizer, assistant_dataset):
         # pylint: disable=duplicate-code
-        transform_fn = default(
+        transform_fn, map_kwargs = default(
             DictDefault(
                 {
                     "chat_template": "tokenizer_default",
@@ -181,6 +183,7 @@ class TestAssistantDPOChatTemplatePhi3:
                 }
             )
         )
+        assert map_kwargs == {"remove_columns": ["messages"]}
         result = transform_fn(assistant_dataset[0], tokenizer=phi3_tokenizer)
         assert result["prompt"] == (
             "<|user|>\nhello<|end|>\n"
@@ -199,7 +202,7 @@ class TestAssistantDPOChatTemplateGemma:
 
     def test_gemma_defaults(self, gemma_tokenizer, assistant_dataset):
         # pylint: disable=duplicate-code
-        transform_fn = default(
+        transform_fn, map_kwargs = default(
             DictDefault(
                 {
                     "chat_template": "tokenizer_default",
@@ -211,6 +214,7 @@ class TestAssistantDPOChatTemplateGemma:
                 }
             )
         )
+        assert map_kwargs == {"remove_columns": ["messages"]}
         result = transform_fn(assistant_dataset[0], tokenizer=gemma_tokenizer)
         assert result["prompt"] == (
             "<bos><start_of_turn>user\nhello<end_of_turn>\n"
