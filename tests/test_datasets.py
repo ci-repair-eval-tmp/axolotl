@@ -411,10 +411,14 @@ class TestDatasetPreparation:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_ds_path = Path(tmp_dir) / "mhenrichsen/alpaca_2k_test"
             tmp_ds_path.mkdir(parents=True, exist_ok=True)
+            # The repo is already in the HF cache (see the
+            # download_mhenrichsen_alpaca_2k_dataset fixture). Resolve the cached
+            # snapshot without local_dir, then copy its contents into the local
+            # folder. Passing local_dir while offline makes huggingface_hub skip
+            # the cache lookup and raise LocalEntryNotFoundError on the empty dir.
             snapshot_path = snapshot_download(
                 repo_id="mhenrichsen/alpaca_2k_test",
                 repo_type="dataset",
-                local_dir=tmp_ds_path,
             )
             shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)
 
