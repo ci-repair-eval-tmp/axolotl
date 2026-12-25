@@ -1075,8 +1075,11 @@ class ComplexValidationMixin:
                 )
         return self
 
+    # NOTE: keep this name distinct from the `check_tensor_parallel_size`
+    # validator in OptimizationValidationMixin. Pydantic keys validators by
+    # method name across the MRO, so reusing the name silently drops one of them.
     @model_validator(mode="after")
-    def check_tensor_parallel_size(self):
+    def check_tensor_parallel_size_default(self):
         if not self.tensor_parallel_size:
             self.tensor_parallel_size = 1
         return self
