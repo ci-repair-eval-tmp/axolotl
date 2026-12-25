@@ -1143,6 +1143,8 @@ class AxolotlConfigWCapabilities(AxolotlInputConfig):
                     "FSDP2 and QAT are not supported on torch version < 2.7.0"
                 )
 
+        return data
+
     @model_validator(mode="before")
     @classmethod
     def check_fsdp_version(cls, data):
