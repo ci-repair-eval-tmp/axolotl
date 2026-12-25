@@ -66,10 +66,18 @@ def parse_requirements(extras_require_map):
 
             if (major, minor) >= (2, 7):
                 _install_requires.pop(_install_requires.index(xformers_version))
-                if patch == 0:
+                if (major, minor, patch) == (2, 7, 0):
+                    # xformers only ships a single wheel per torch release and
+                    # each wheel hard-pins the exact torch version it was built
+                    # against, so an exact pin must match the installed torch.
+                    # xformers 0.0.30 is the build for torch 2.7.0.
                     _install_requires.append("xformers==0.0.30")
                 else:
-                    _install_requires.append("xformers==0.0.31.post1")
+                    # Do not pin an exact xformers build for other torch
+                    # releases, e.g. xformers==0.0.30 requires torch==2.7.0 and
+                    # makes the install unresolvable on torch 2.7.1/2.8.0/2.9.0.
+                    # Let pip select the wheel built for the installed torch.
+                    _install_requires.append("xformers>=0.0.31.post1")
                 extras_require_map["vllm"] = ["vllm>=0.9.0"]
             elif (major, minor) >= (2, 6):
                 _install_requires.pop(_install_requires.index(xformers_version))
