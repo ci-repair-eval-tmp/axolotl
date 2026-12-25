@@ -1,6 +1,4 @@
-# StableMax integration entry point
-
-import torch
+"""StableMax integration entry point: plugin that patches cross-entropy."""
 
 from axolotl.integrations.base import BasePlugin
 
