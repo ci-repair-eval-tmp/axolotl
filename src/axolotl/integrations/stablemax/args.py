@@ -1,3 +1,7 @@
+"""
+Config args for the StableMax integration.
+"""
+
 from pydantic import BaseModel, Field
 
 
