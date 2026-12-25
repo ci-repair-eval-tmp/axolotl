@@ -6,6 +6,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from axolotl.utils.mistral_tokenizer import HFMistralTokenizer
 
+# This test intentionally mirrors the tool schema used in other chat-template tests.
+# pylint: disable=duplicate-code
+
 
 def test_magistral_chat_template(magistral_tokenizer: "HFMistralTokenizer"):
     from axolotl.prompt_strategies.chat_template import MistralPrompter, MistralStrategy
