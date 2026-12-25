@@ -7,7 +7,7 @@ import unittest
 import pytest
 from transformers import AutoTokenizer
 
-from axolotl.utils.chat_templates import (
+from axolotl.utils.chat_templates.base import (
     _CHAT_TEMPLATES,
     extract_chat_template_args,
     get_chat_template,
