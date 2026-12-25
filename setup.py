@@ -64,7 +64,15 @@ def parse_requirements(extras_require_map):
             else:
                 raise ValueError("Invalid version format")
 
-            if (major, minor) >= (2, 7):
+            if (major, minor) >= (2, 8):
+                # xformers publishes a dedicated build per torch release and each
+                # of those builds pins the exact torch version it was compiled
+                # against, so hard-coding one here would conflict with the torch
+                # version pinned above (e.g. xformers 0.0.30 requires
+                # torch==2.7.0). Keep the version range from requirements.txt
+                # and let pip resolve a build matching the installed torch.
+                extras_require_map["vllm"] = ["vllm>=0.9.0"]
+            elif (major, minor) >= (2, 7):
                 _install_requires.pop(_install_requires.index(xformers_version))
                 if patch == 0:
                     _install_requires.append("xformers==0.0.30")
