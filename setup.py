@@ -66,7 +66,22 @@ def parse_requirements(extras_require_map):
 
             if (major, minor) >= (2, 7):
                 _install_requires.pop(_install_requires.index(xformers_version))
-                if patch == 0:
+                if (major, minor) >= (2, 9):
+                    # xformers 0.0.33 is built against torch 2.9.x. For patch
+                    # releases and newer torch versions, let pip select the
+                    # matching xformers release.
+                    if (major, minor) == (2, 9) and patch == 0:
+                        _install_requires.append("xformers==0.0.33.post1")
+                    else:
+                        _install_requires.append("xformers>=0.0.33.post1")
+                elif (major, minor) >= (2, 8):
+                    # xformers 0.0.32 is built against torch 2.8.x. For patch
+                    # releases, let pip select the matching post release.
+                    if (major, minor) == (2, 8) and patch == 0:
+                        _install_requires.append("xformers==0.0.32.post2")
+                    else:
+                        _install_requires.append("xformers>=0.0.32.post2")
+                elif patch == 0:
                     _install_requires.append("xformers==0.0.30")
                 else:
                     _install_requires.append("xformers==0.0.31.post1")
