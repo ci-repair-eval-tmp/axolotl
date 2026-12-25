@@ -1,3 +1,4 @@
+# pylint: disable=duplicate-code
 """Module for testing the validation module for the dataset config"""
 
 import warnings
@@ -24,7 +25,7 @@ def fixture_cfg():
     )
 
 
-# pylint: disable=too-many-public-methods (duplicate-code)
+# pylint: disable=too-many-public-methods
 class BaseValidation:
     """
     Base validation module to setup the log capture
