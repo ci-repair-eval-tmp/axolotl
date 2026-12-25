@@ -66,7 +66,14 @@ def parse_requirements(extras_require_map):
 
             if (major, minor) >= (2, 7):
                 _install_requires.pop(_install_requires.index(xformers_version))
-                if patch == 0:
+                # xformers releases hard-pin the exact torch version they were
+                # built against, so pick the pin based on the torch release
+                # rather than on whether the patch version is zero.
+                if (major, minor) >= (2, 9):
+                    _install_requires.append("xformers==0.0.33.post2")
+                elif (major, minor) >= (2, 8):
+                    _install_requires.append("xformers==0.0.32.post2")
+                elif patch == 0:
                     _install_requires.append("xformers==0.0.30")
                 else:
                     _install_requires.append("xformers==0.0.31.post1")
