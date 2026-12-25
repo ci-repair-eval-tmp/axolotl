@@ -66,6 +66,8 @@ class TestValidation(BaseValidation):
 
         assert cfg.train_on_inputs is False
         assert cfg.weight_decay is None
+        assert cfg.sequence_parallel_degree == 1
+        assert cfg.tensor_parallel_size == 1
 
     def test_zero3_qlora_use_reentrant_false(self, minimal_cfg):
         test_cfg = DictDefault(
