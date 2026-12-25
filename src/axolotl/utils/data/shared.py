@@ -416,6 +416,55 @@ def load_preprocessed_dataset(cfg: DictDefault, dataset_hash: str) -> Dataset | 
     return None
 
 
+def _try_load_from_hub(
+    cfg: DictDefault, dataset_hash: str, split: str
+) -> Dataset | None:
+    """Try to load the prepared dataset from HuggingFace Hub."""
+    try:
+        LOG.info(
+            "Attempting to load prepared dataset from HuggingFace Hub at "
+            f"{cfg.push_dataset_to_hub} (version {dataset_hash})..."
+        )
+        dataset = load_dataset(
+            cfg.push_dataset_to_hub,
+            dataset_hash,
+            token=cfg.hf_use_auth_token,
+        )
+        return dataset[split]
+    except Exception:  # pylint: disable=broad-except # nosec
+        LOG.info("Unable to find prepared dataset in HuggingFace Hub")
+        return None
+
+
+def load_preprocessed_dataset_from_hub_or_disk(
+    cfg: DictDefault,
+    cfg_datasets: list,
+    tokenizer_name: str,
+    split: str,
+) -> Dataset | None:
+    """Load a prepared dataset from the HuggingFace Hub or disk, if available.
+
+    Args:
+        cfg: Configuration object.
+        cfg_datasets: Dataset configurations for the split being loaded.
+        tokenizer_name: Name of the tokenizer being used.
+        split: Dataset split to load.
+
+    Returns:
+        The prepared dataset if found, None otherwise.
+    """
+    dataset_hash = generate_dataset_hash_from_config(cfg, cfg_datasets, tokenizer_name)
+
+    dataset = None
+    if cfg.push_dataset_to_hub:
+        dataset = _try_load_from_hub(cfg, dataset_hash, split)
+
+    if dataset is None:
+        dataset = load_preprocessed_dataset(cfg, dataset_hash)
+
+    return dataset
+
+
 def generate_dataset_hash_from_config(
     cfg: DictDefault, cfg_datasets: list, tokenizer_name: str
 ) -> str:
