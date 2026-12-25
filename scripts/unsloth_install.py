@@ -11,6 +11,11 @@ from packaging.version import Version as V
 use_uv = "--uv" in sys.argv[1:]
 
 v = V(torch.__version__)
+if v >= V("2.6.0"):
+    # the pinned unsloth release does not support these torch versions; skip
+    # instead of failing the shared dependency installation step
+    print(f"Unsloth does not support torch {v}; skipping install.", file=sys.stderr)
+    sys.exit(0)
 cuda = str(torch.version.cuda)
 try:
     is_ampere = torch.cuda.get_device_capability()[0] >= 8
@@ -30,10 +35,8 @@ elif v < V("2.4.0"):
     x = "cu{}{}-torch230"
 elif v < V("2.5.0"):
     x = "cu{}{}-torch240"
-elif v < V("2.6.0"):
-    x = "cu{}{}-torch250"
 else:
-    raise RuntimeError(f"Torch = {v} too new!")
+    x = "cu{}{}-torch250"
 x = x.format(cuda.replace(".", ""), "-ampere" if is_ampere else "")
 uv_prefix = "uv " if use_uv else ""
 print(
