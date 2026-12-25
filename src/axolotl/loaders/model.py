@@ -408,13 +408,23 @@ class ModelLoader:
                 remaining_world_size // self.cfg.context_parallel_size
             )
 
-        if self.cfg.dp_shard_size and self.cfg.dp_shard_size > 1:
+        dp_replicate_size = self.cfg.dp_replicate_size
+        if self.cfg.dp_shard_size is None:
+            if dp_replicate_size and dp_replicate_size > 1:
+                pc_kwargs["dp_shard_size"] = remaining_world_size // dp_replicate_size
+            else:
+                pc_kwargs["dp_shard_size"] = remaining_world_size
+            remaining_world_size = remaining_world_size // pc_kwargs["dp_shard_size"]
+        elif self.cfg.dp_shard_size and self.cfg.dp_shard_size > 1:
             pc_kwargs["dp_shard_size"] = self.cfg.dp_shard_size
             remaining_world_size = remaining_world_size // self.cfg.dp_shard_size
-            
-        if self.cfg.dp_replicate_size and self.cfg.dp_replicate_size > 1:
-            pc_kwargs["dp_replicate_size"] = self.cfg.dp_replicate_size
-            remaining_world_size = remaining_world_size // self.cfg.dp_replicate_size
+
+        if dp_replicate_size and dp_replicate_size > 1:
+            pc_kwargs["dp_replicate_size"] = dp_replicate_size
+            remaining_world_size = remaining_world_size // dp_replicate_size
+        elif remaining_world_size > 1:
+            pc_kwargs["dp_replicate_size"] = remaining_world_size
+            remaining_world_size = 1
 
         if remaining_world_size > 1:
             raise ValueError(
@@ -432,7 +442,6 @@ class ModelLoader:
             partial_state = PartialState()
             partial_state.parallelism_config = parallelism_config
             partial_state.device_mesh = device_mesh
-
 
     def _set_auto_model_loader(self):
         """Set `self.auto_model_loader`. Defaults to `transformers.AutoModelForCausalLM`
