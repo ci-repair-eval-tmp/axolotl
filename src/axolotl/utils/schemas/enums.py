@@ -1,12 +1,30 @@
 """Enums for Axolotl input config"""
 
 from enum import Enum
+from typing import TYPE_CHECKING
 
 import torch
 from packaging import version
 
 torch_version = str(torch.__version__).split("+", maxsplit=1)[0]
-if version.parse(torch_version) < version.parse("2.6.0"):
+if TYPE_CHECKING:
+    # Keep a single declaration for static type checkers. `torch.int4` and the other
+    # integer dtypes are only available in torch >= 2.6, so the runtime declaration
+    # below is guarded to avoid attribute errors with older torch versions.
+    class TorchIntDType(Enum):
+        """Torch integer data types"""
+
+        uint1 = torch.uint1  # pylint: disable=invalid-name
+        uint2 = torch.uint2  # pylint: disable=invalid-name
+        uint3 = torch.uint3  # pylint: disable=invalid-name
+        uint4 = torch.uint4  # pylint: disable=invalid-name
+        uint5 = torch.uint5  # pylint: disable=invalid-name
+        uint6 = torch.uint6  # pylint: disable=invalid-name
+        uint7 = torch.uint7  # pylint: disable=invalid-name
+        int4 = torch.int4  # pylint: disable=invalid-name
+        int8 = torch.int8  # pylint: disable=invalid-name
+
+elif version.parse(torch_version) < version.parse("2.6.0"):
     # no-op - config validation should handle erroring out. this guards a `torch.int4` import being
     # unavailable in torch < 2.6
     class TorchIntDType(Enum):
