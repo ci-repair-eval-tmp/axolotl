@@ -1,3 +1,5 @@
+"""Numerically stable StableMax cross-entropy loss."""
+
 import torch
 import torch.nn.functional as F
 
@@ -12,7 +14,7 @@ def stablemax_fn(x):
     return s / s.sum(dim=-1, keepdim=True)
 
 
-def stablemax_cross_entropy(
+def stablemax_cross_entropy(  # pylint: disable=redefined-builtin,unused-argument
     input,
     target,
     weight=None,
@@ -92,11 +94,10 @@ def stablemax_cross_entropy(
             full_loss[valid_mask] = loss
             return full_loss
         return loss
-    elif reduction == "mean":
+    if reduction == "mean":
         return (
             loss.mean() if loss.numel() > 0 else torch.tensor(0.0, device=input.device)
         )
-    elif reduction == "sum":
+    if reduction == "sum":
         return loss.sum()
-    else:
-        raise ValueError(f"Invalid reduction mode: {reduction}")
+    raise ValueError(f"Invalid reduction mode: {reduction}")
