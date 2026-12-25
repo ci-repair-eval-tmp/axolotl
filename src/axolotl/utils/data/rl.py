@@ -13,14 +13,13 @@ from axolotl.prompt_strategies.dpo import load as load_dpo
 from axolotl.prompt_strategies.kto import load as load_kto
 from axolotl.prompt_strategies.orpo import load as load_orpo
 from axolotl.utils.data.lock import FileLockLoader
-from axolotl.utils.data.sft import _try_load_from_hub
+from axolotl.utils.data.sft import _load_cached_dataset
 from axolotl.utils.data.shared import (
     create_train_validation_split,
     datasets_with_name_generator,
     generate_dataset_hash_from_config,
     get_prepared_dataset_path,
     load_dataset_with_config,
-    load_preprocessed_dataset,
     merge_datasets,
 )
 from axolotl.utils.data.utils import (
@@ -291,22 +290,8 @@ def _load_or_create_dataset_split(
     Returns:
         Tuple of (dataset, is_preprocessed).
     """
-    # Select correct dataset configuration based on split
-    datasets_config = cfg.datasets if split == "train" else cfg.test_datasets
-
-    # Generate dataset hash for caching
-    dataset_hash = generate_dataset_hash_from_config(
-        cfg, datasets_config, tokenizer.name_or_path
-    )
-
-    # Try loading from hub if push_dataset_to_hub is configured
-    dataset = None
-    if cfg.push_dataset_to_hub:
-        dataset = _try_load_from_hub(cfg, dataset_hash, split)
-
-    # Attempt to load preprocessed dataset
-    if dataset is None:
-        dataset = load_preprocessed_dataset(cfg, dataset_hash)
+    # Try loading the prepared dataset from the hub or disk
+    dataset, _ = _load_cached_dataset(cfg, tokenizer, split)
 
     # Otherwise, load it
     if dataset is None:
