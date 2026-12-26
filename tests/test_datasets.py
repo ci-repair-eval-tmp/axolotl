@@ -411,10 +411,13 @@ class TestDatasetPreparation:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_ds_path = Path(tmp_dir) / "mhenrichsen/alpaca_2k_test"
             tmp_ds_path.mkdir(parents=True, exist_ok=True)
+            # Resolve the dataset from the local cache (populated by the session
+            # fixture) instead of downloading into ``local_dir``. Offline mode is
+            # enabled, so ``snapshot_download`` can only read from the cache and
+            # would raise on an empty ``local_dir``.
             snapshot_path = snapshot_download(
                 repo_id="mhenrichsen/alpaca_2k_test",
                 repo_type="dataset",
-                local_dir=tmp_ds_path,
             )
             shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)
 
