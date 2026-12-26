@@ -386,9 +386,11 @@ class ChatTemplateStrategy(PromptTokenizingStrategy):
             See https://github.com/axolotl-ai-cloud/axolotl/pull/2909
             """
             if hasattr(obj, "items"):
-                return {
-                    k: _remove_none_values(v) for k, v in obj.items() if v is not None
-                }
+                cleaned = {}
+                for key, value in obj.items():
+                    if value is not None:
+                        cleaned[key] = _remove_none_values(value)
+                return cleaned
             if isinstance(obj, list):
                 return [_remove_none_values(elem) for elem in obj]
             return obj

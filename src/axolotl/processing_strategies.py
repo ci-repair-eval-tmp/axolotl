@@ -108,19 +108,17 @@ class ProcessingStrategy:
 
             return new_messages
 
-        def _remove_none_values(obj):
-            """
-            Remove null from a dictionary-like obj or list.
-            These can appear due to Dataset loading causing schema merge.
-            See https://github.com/axolotl-ai-cloud/axolotl/pull/2909
-            """
-            if hasattr(obj, "items"):
+        def _remove_none_values(value):
+            """Recursively remove None values from a dict-like object or list."""
+            if isinstance(value, list):
+                return [_remove_none_values(item) for item in value]
+            if hasattr(value, "items"):
                 return {
-                    k: _remove_none_values(v) for k, v in obj.items() if v is not None
+                    key: _remove_none_values(item)
+                    for key, item in value.items()
+                    if item is not None
                 }
-            if isinstance(obj, list):
-                return [_remove_none_values(elem) for elem in obj]
-            return obj
+            return value
 
         processed_examples = []
         for example in examples:
