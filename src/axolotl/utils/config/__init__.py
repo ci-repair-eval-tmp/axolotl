@@ -281,6 +281,10 @@ def validate_config(
             elif not isinstance(ds_cfg, SFTDataset):
                 cfg["datasets"][idx] = SFTDataset(**dict(ds_cfg))
 
+    cfg_dict = cfg.to_dict()
+    if cfg_dict.get("qat") is None:
+        cfg_dict.pop("qat", None)
+
     if capabilities or env_capabilities:
         if (capabilities and env_capabilities is None) or (
             env_capabilities and capabilities is None
@@ -292,7 +296,7 @@ def validate_config(
         return DictDefault(
             dict(
                 AxolotlConfigWCapabilities(
-                    **cfg.to_dict(),
+                    **cfg_dict,
                     capabilities=capabilities,
                     env_capabilities=env_capabilities,
                 ).model_dump(exclude_none=True)
@@ -300,7 +304,7 @@ def validate_config(
         )
 
     return DictDefault(
-        dict(AxolotlInputConfig(**cfg.to_dict()).model_dump(exclude_none=True))
+        dict(AxolotlInputConfig(**cfg_dict).model_dump(exclude_none=True))
     )
 
 
