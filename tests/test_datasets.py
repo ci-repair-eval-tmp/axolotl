@@ -10,6 +10,7 @@ from unittest.mock import patch
 import pytest
 from datasets import Dataset
 from huggingface_hub import snapshot_download
+from huggingface_hub.errors import LocalEntryNotFoundError
 from transformers import PreTrainedTokenizer
 
 from axolotl.utils.data import load_tokenized_prepared_datasets
@@ -21,7 +22,7 @@ from tests.constants import (
     ALPACA_MESSAGES_CONFIG_REVISION,
     SPECIAL_TOKENS,
 )
-from tests.hf_offline_utils import enable_hf_offline
+from tests.hf_offline_utils import enable_hf_offline, hf_offline_context
 
 
 class TestDatasetPreparation:
@@ -411,11 +412,21 @@ class TestDatasetPreparation:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_ds_path = Path(tmp_dir) / "mhenrichsen/alpaca_2k_test"
             tmp_ds_path.mkdir(parents=True, exist_ok=True)
-            snapshot_path = snapshot_download(
-                repo_id="mhenrichsen/alpaca_2k_test",
-                repo_type="dataset",
-                local_dir=tmp_ds_path,
-            )
+            # Offline mode cannot populate `local_dir` (it would still need to
+            # query the hub for the file list), so resolve the snapshot and
+            # copy its contents into the local folder ourselves. Try the local
+            # cache first and only briefly disable offline mode if it's missing.
+            try:
+                snapshot_path = snapshot_download(
+                    repo_id="mhenrichsen/alpaca_2k_test",
+                    repo_type="dataset",
+                )
+            except LocalEntryNotFoundError:
+                with hf_offline_context(False):
+                    snapshot_path = snapshot_download(
+                        repo_id="mhenrichsen/alpaca_2k_test",
+                        repo_type="dataset",
+                    )
             shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)
 
             prepared_path = Path(tmp_dir) / "prepared"
