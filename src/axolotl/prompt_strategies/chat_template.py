@@ -381,7 +381,7 @@ class ChatTemplateStrategy(PromptTokenizingStrategy):
         def _remove_none_values(obj):
             if hasattr(obj, "items"):
                 return {k: _remove_none_values(v) for k, v in obj.items() if v is not None}
-            elif isinstance(obj, list):
+            if isinstance(obj, list):
                 return [_remove_none_values(elem) for elem in obj]
             return obj
 
@@ -833,7 +833,11 @@ class MistralStrategy(ChatTemplateStrategy):
         # Call the parent's parent __init__ (PromptTokenizingStrategy) to skip ChatTemplateStrategy's validation
         # pylint: disable=non-parent-init-called,super-init-not-called
         PromptTokenizingStrategy.__init__(
-            self, prompter, tokenizer, train_on_inputs, sequence_len
+            self,
+            prompter,
+            tokenizer,
+            train_on_inputs,
+            sequence_len,
         )
         self.prompter: ChatTemplatePrompter = prompter
 
@@ -932,7 +936,9 @@ class StrategyLoader:
             chat_template_string = ""
         else:
             chat_template_string = get_chat_template_from_config(
-                cfg=cfg, ds_cfg=dataset_config, tokenizer=tokenizer
+                cfg=cfg,
+                ds_cfg=dataset_config,
+                tokenizer=tokenizer,
             )
 
         LOG.info(f"Using chat template:\n---\n{chat_template_string!s}\n---")
@@ -942,10 +948,12 @@ class StrategyLoader:
             "chat_template": chat_template_string,
             "chat_template_kwargs": cfg.get("chat_template_kwargs", {}),
             "message_property_mappings": dataset_config.get(
-                "message_property_mappings", {}
+                "message_property_mappings",
+                {},
             ),
             "message_field_training": dataset_config.get(
-                "message_field_training", None
+                "message_field_training",
+                None,
             ),
             "message_field_training_detail": dataset_config.get(
                 "message_field_training_detail",
