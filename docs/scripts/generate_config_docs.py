@@ -56,47 +56,10 @@ class QuartoGenerator:
                     return ast.unparse(node.annotation)
 
         return "unknown"
-        """Format field type information in a readable way."""
-        # Handle fallback case where we only have basic info
-        if field_info.get("type") == "unknown":
-            return "unknown"
-
-        if "anyOf" in field_info:
-            types = []
-            is_optional = False
-
-            for option in field_info["anyOf"]:
-                if option.get("type") == "null":
-                    is_optional = True
-                elif option.get("type"):
-                    types.append(option["type"])
-                elif "$ref" in option:
-                    ref_name = option["$ref"].split("/")[-1]
-                    types.append(ref_name)
-
-            type_str = " | ".join(types) if types else "unknown"
-            return f"{type_str} | None" if is_optional else type_str
-
-        field_type = field_info.get("type", "unknown")
-
-        if field_type == "array":
-            items = field_info.get("items", {})
-            if items.get("type"):
-                item_type = items["type"]
-            elif "$ref" in items:
-                item_type = items["$ref"].split("/")[-1]
-            else:
-                item_type = "unknown"
-            return f"list[{item_type}]"
-
-        if field_type == "object":
-            return "dict"
-
-        return field_type
 
     def _extract_field_groups_from_source(
         self, model_class: type[BaseModel]
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         """Extract field groups from source code based on blank lines and comments."""
         try:
             source = inspect.getsource(model_class)
@@ -110,10 +73,10 @@ class QuartoGenerator:
                 }
             ]
 
-        groups = []
-        current_group_fields = []
-        current_group_title = None
-        current_group_comment = None
+        groups: list[dict[str, Any]] = []
+        current_group_fields: list[str] = []
+        current_group_title: str | None = None
+        current_group_comment: str | None = None
 
         # Find the class definition
         class_node = None
@@ -134,7 +97,7 @@ class QuartoGenerator:
         source_lines = source.split("\n")
 
         # Find assignments that correspond to model fields
-        field_assignments = []
+        field_assignments: list[dict[str, Any]] = []
         for node in class_node.body:
             if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
                 field_name = node.target.id
@@ -156,9 +119,10 @@ class QuartoGenerator:
             ]
 
         # Sort by line number
-        field_assignments.sort(key=lambda x: x["lineno"])
+        field_assignments.sort(key=lambda x: int(x["lineno"]))
 
         # Group fields based on blank lines and comments
+        # pylint: disable=too-many-nested-blocks
         for i, field_info in enumerate(field_assignments):
             field_name = field_info["name"]
             current_line = field_info["lineno"]
@@ -290,30 +254,28 @@ class QuartoGenerator:
             schema = model_class.model_json_schema()
             properties = schema.get("properties", {})
             required = schema.get("required", [])
-        except Exception as e:
+        except Exception as e:  # pylint: disable=broad-exception-caught
             print(
                 f"Warning: Could not generate JSON schema ({e}). Using model fields instead."
             )
             # Fallback: use model fields directly
             properties = {}
             required = []
-            for field_name, field_info in model_class.model_fields.items():
+            for field_name, field_details in model_class.model_fields.items():
                 # Extract description from json_schema_extra or field info
                 description = ""
-                if (
-                    hasattr(field_info, "json_schema_extra")
-                    and field_info.json_schema_extra
-                ):
-                    description = field_info.json_schema_extra.get("description", "")
-                elif hasattr(field_info, "description") and field_info.description:
-                    description = field_info.description
+                json_schema_extra = field_details.json_schema_extra
+                if isinstance(json_schema_extra, dict):
+                    extra_description = json_schema_extra.get("description", "")
+                    if isinstance(extra_description, str):
+                        description = extra_description
+                elif field_details.description:
+                    description = field_details.description
 
                 # Get default value
-                default_val = None
-                if hasattr(field_info, "default") and field_info.default is not None:
-                    # Handle special Pydantic default markers
-                    if str(field_info.default) != "PydanticUndefined":
-                        default_val = field_info.default
+                default_val = field_details.default
+                if default_val is not None and str(default_val) == "PydanticUndefined":
+                    default_val = None
 
                 properties[field_name] = {
                     "type": "unknown",
@@ -321,7 +283,7 @@ class QuartoGenerator:
                     "default": default_val,
                 }
 
-                if field_info.is_required():
+                if field_details.is_required():
                     required.append(field_name)
 
         # Extract field groups from source code
