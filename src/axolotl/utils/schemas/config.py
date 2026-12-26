@@ -253,13 +253,14 @@ class AxolotlInputConfig(
     local_rank: int | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Don't mess with this, it's here for accelerate and torchrun"
+            "description": "Don't mess with this, it's here for accelerate and torchrun",
         },
     )
     ddp: bool | None = None
 
     seed: int | None = Field(
-        default=None, json_schema_extra={"description": "Seed for reproducibility"}
+        default=None,
+        json_schema_extra={"description": "Seed for reproducibility"},
     )
     ddp_timeout: int | None = Field(
         default=None,
@@ -278,25 +279,25 @@ class AxolotlInputConfig(
     eval_table_size: int | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Approximate number of predictions sent to wandb depending on batch size. Enabled above 0. Default is 0"
+            "description": "Approximate number of predictions sent to wandb depending on batch size. Enabled above 0. Default is 0",
         },
     )
     eval_max_new_tokens: int | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Total number of tokens generated for predictions sent to wandb. Default is 128"
+            "description": "Total number of tokens generated for predictions sent to wandb. Default is 128",
         },
     )
     do_causal_lm_eval: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Whether to run causal language model evaluation for metrics in `eval_causal_lm_metrics`"
+            "description": "Whether to run causal language model evaluation for metrics in `eval_causal_lm_metrics`",
         },
     )
     eval_causal_lm_metrics: list[str] | None = Field(
         default=None,
         json_schema_extra={
-            "description": "HF evaluate metrics used during evaluation. Default is ['sacrebleu', 'comet', 'ter', 'chrf', 'perplexity']"
+            "description": "HF evaluate metrics used during evaluation. Default is ['sacrebleu', 'comet', 'ter', 'chrf', 'perplexity']",
         },
     )
     do_bench_eval: bool | None = None
@@ -308,13 +309,13 @@ class AxolotlInputConfig(
     loss_watchdog_threshold: float | None = Field(
         default=None,
         json_schema_extra={
-            "description": "High loss value, indicating the learning has broken down (a good estimate is ~2 times the loss at the start of training)"
+            "description": "High loss value, indicating the learning has broken down (a good estimate is ~2 times the loss at the start of training)",
         },
     )
     loss_watchdog_patience: int | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Number of high-loss steps in a row before the trainer aborts (default: 3)"
+            "description": "Number of high-loss steps in a row before the trainer aborts (default: 3)",
         },
     )
 
@@ -323,17 +324,18 @@ class AxolotlInputConfig(
     bf16: Literal["auto"] | bool | None = Field(
         default="auto",
         json_schema_extra={
-            "description": "Use CUDA bf16. bool or 'full' for `bf16_full_eval`, or 'auto' for automatic detection. require >=ampere"
+            "description": "Use CUDA bf16. bool or 'full' for `bf16_full_eval`, or 'auto' for automatic detection. require >=ampere",
         },
     )
     fp16: bool | None = Field(
-        default=None, json_schema_extra={"description": "Use CUDA fp16"}
+        default=None,
+        json_schema_extra={"description": "Use CUDA fp16"},
     )
     fp8: bool | None = None
     bfloat16: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "No AMP (automatic mixed precision) - require >=ampere"
+            "description": "No AMP (automatic mixed precision) - require >=ampere",
         },
     )  # for non-AMP cases
     float16: bool | None = Field(
@@ -349,13 +351,13 @@ class AxolotlInputConfig(
     gradient_checkpointing: Literal["offload", "offload_disk"] | bool | None = Field(
         default=False,
         json_schema_extra={
-            "description": "Whether to use gradient checkpointing. Available options are: true, false, 'offload', 'offload_disk'. https://huggingface.co/docs/transformers/v4.18.0/en/performance#gradient-checkpointing"
+            "description": "Whether to use gradient checkpointing. Available options are: true, false, 'offload', 'offload_disk'. https://huggingface.co/docs/transformers/v4.18.0/en/performance#gradient-checkpointing",
         },
     )
     gradient_checkpointing_kwargs: dict[str, Any] | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Additional kwargs to pass to the trainer for gradient checkpointing"
+            "description": "Additional kwargs to pass to the trainer for gradient checkpointing",
         },
     )
 
@@ -364,13 +366,13 @@ class AxolotlInputConfig(
     sequence_len: int = Field(
         default=512,
         json_schema_extra={
-            "description": "The maximum length of an input to train with, this should typically be less than 2048 as most models have a token/context limit of 2048"
+            "description": "The maximum length of an input to train with, this should typically be less than 2048 as most models have a token/context limit of 2048",
         },
     )
     eval_sequence_len: int | None = Field(
         default=None,
         json_schema_extra={
-            "description": "The maximum length of an input for evaluation. If not specified, defaults to sequence_len"
+            "description": "The maximum length of an input for evaluation. If not specified, defaults to sequence_len",
         },
     )
     min_sample_len: int | None = None
@@ -381,19 +383,19 @@ class AxolotlInputConfig(
     sample_packing: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Use efficient multi-packing with block diagonal attention and per sequence position_ids. Recommend set to 'true'"
+            "description": "Use efficient multi-packing with block diagonal attention and per sequence position_ids. Recommend set to 'true'",
         },
     )
     sample_packing_group_size: int | None = Field(
         default=100_000,
         json_schema_extra={
-            "description": "The number of samples packed at a time. Increasing the following values helps with packing, but usually only slightly (<%1.)"
+            "description": "The number of samples packed at a time. Increasing the following values helps with packing, but usually only slightly (<%1.)",
         },
     )
     sample_packing_bin_size: int | None = Field(
         default=200,
         json_schema_extra={
-            "description": "The number of samples which can be packed into one sequence. Increase if using a large sequence_len with many short samples."
+            "description": "The number of samples which can be packed into one sequence. Increase if using a large sequence_len with many short samples.",
         },
     )
     sample_packing_sequentially: bool | None = Field(
@@ -403,25 +405,25 @@ class AxolotlInputConfig(
     sample_packing_mp_start_method: str | None = Field(
         default=None,
         json_schema_extra={
-            "description": "The multiprocessing start method to use for packing. Should be 'fork', 'spawn' or 'forkserver'"
+            "description": "The multiprocessing start method to use for packing. Should be 'fork', 'spawn' or 'forkserver'",
         },
     )
     eval_sample_packing: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Set to 'false' if getting errors during eval with sample_packing on"
+            "description": "Set to 'false' if getting errors during eval with sample_packing on",
         },
     )
     pad_to_sequence_len: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Pad inputs so each step uses constant sized buffers. This will reduce memory fragmentation and may prevent OOMs, by re-using memory more efficiently"
+            "description": "Pad inputs so each step uses constant sized buffers. This will reduce memory fragmentation and may prevent OOMs, by re-using memory more efficiently",
         },
     )
     curriculum_sampling: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Whether to use sequential sampling for curriculum learning"
+            "description": "Whether to use sequential sampling for curriculum learning",
         },
     )
     multipack_real_batches: bool | None = None
@@ -435,7 +437,7 @@ class AxolotlInputConfig(
     batch_flattening: Literal["auto"] | bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Use batch flattening for speedups when not using sample_packing"
+            "description": "Use batch flattening for speedups when not using sample_packing",
         },
     )
 
@@ -456,19 +458,19 @@ class AxolotlInputConfig(
     xformers_attention: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Whether to use xformers attention patch https://github.com/facebookresearch/xformers"
+            "description": "Whether to use xformers attention patch https://github.com/facebookresearch/xformers",
         },
     )
     sdp_attention: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Whether to use scaled-dot-product attention https://pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html"
+            "description": "Whether to use scaled-dot-product attention https://pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html",
         },
     )
     s2_attention: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Shifted-sparse attention (only llama) - https://arxiv.org/pdf/2309.12307.pdf"
+            "description": "Shifted-sparse attention (only llama) - https://arxiv.org/pdf/2309.12307.pdf",
         },
     )
     flex_attention: bool | None = None
@@ -476,25 +478,25 @@ class AxolotlInputConfig(
     flash_attention: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Whether to use flash attention patch https://github.com/Dao-AILab/flash-attention"
+            "description": "Whether to use flash attention patch https://github.com/Dao-AILab/flash-attention",
         },
     )
     flash_attn_cross_entropy: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Whether to use flash-attention cross entropy implementation - advanced use only"
+            "description": "Whether to use flash-attention cross entropy implementation - advanced use only",
         },
     )
     flash_attn_rms_norm: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Whether to use flash-attention rms norm implementation - advanced use only"
+            "description": "Whether to use flash-attention rms norm implementation - advanced use only",
         },
     )
     flash_attn_fuse_qkv: bool | None = Field(
         default=None,
         json_schema_extra={
-            "description": "Whether to fuse QKV into a single operation"
+            "description": "Whether to fuse QKV into a single operation",
         },
     )
     flash_attn_fuse_mlp: bool | None = Field(
@@ -630,9 +632,9 @@ class AxolotlInputConfig(
         default=None,
         json_schema_extra={"description": "Backend to use for torch.compile"},
     )
-    torch_compile_mode: Literal["default", "reduce-overhead", "max-autotune"] | None = (
-        None
-    )
+    torch_compile_mode: (
+        Literal["default", "reduce-overhead", "max-autotune"] | None
+    ) = None
 
     max_steps: int | None = Field(
         default=None,
@@ -969,8 +971,7 @@ class AxolotlConfigWCapabilities(AxolotlInputConfig):
             if (
                 any(data.get(k) is not None for k in kernel_fields)
                 or any(data.get(k) for k in unsloth_fields)
-                or data.get("adapter") == "lora"
-                and data.get("load_in_8bit")
+                or data.get("adapter") == "lora" and data.get("load_in_8bit")
             ):
                 return data
 
@@ -1179,11 +1180,9 @@ class AxolotlConfigWCapabilities(AxolotlInputConfig):
                     )
         return data
 
-
     @model_validator(mode="before")
     @classmethod
     def check_fsdp2_lora_torch_2_7(cls, data):
-        
         if data.get("fsdp_version") == 2 and data.get("fsdp_config") and data.get("adapter") == "lora":
 
             env_capabilities = data.get("env_capabilities", {})
