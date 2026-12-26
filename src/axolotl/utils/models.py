@@ -55,6 +55,7 @@ from transformers.integrations.deepspeed import (
 from axolotl.common.architectures import MOE_ARCH_BLOCK
 from axolotl.integrations.base import PluginManager
 from axolotl.models.mamba import fix_mamba_attn_for_loss
+# pylint: disable-next=no-name-in-module
 from axolotl.monkeypatch.attention.ring_attn.patch import get_ring_attn_group
 from axolotl.monkeypatch.multipack import (
     SUPPORTED_MULTIPACK_MODEL_TYPES,
@@ -682,6 +683,7 @@ class ModelLoader:
             patch_self_attn_lora(self.cfg)
 
         if self.cfg.sequence_parallel_degree and self.cfg.sequence_parallel_degree > 1:
+            # pylint: disable-next=no-name-in-module
             from axolotl.monkeypatch.attention.ring_attn import (
                 patch_prepare_data_loader,
                 patch_prepare_device_mesh,
