@@ -294,15 +294,18 @@ def _load_or_create_dataset_split(
     # Select correct dataset configuration based on split
     datasets_config = cfg.datasets if split == "train" else cfg.test_datasets
 
+    tokenizer_name = tokenizer.name_or_path
     # Generate dataset hash for caching
     dataset_hash = generate_dataset_hash_from_config(
-        cfg, datasets_config, tokenizer.name_or_path
+        cfg, datasets_config, tokenizer_name
     )
 
     # Try loading from hub if push_dataset_to_hub is configured
-    dataset = None
-    if cfg.push_dataset_to_hub:
-        dataset = _try_load_from_hub(cfg, dataset_hash, split)
+    dataset = (
+        _try_load_from_hub(cfg, dataset_hash, split)
+        if cfg.push_dataset_to_hub
+        else None
+    )
 
     # Attempt to load preprocessed dataset
     if dataset is None:

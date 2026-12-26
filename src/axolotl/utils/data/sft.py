@@ -272,12 +272,11 @@ def _load_tokenized_prepared_datasets(
         cfg, cfg_datasets, tokenizer.name_or_path
     )
 
-    # Try loading from hub if push_dataset_to_hub is configured
-    dataset = None
-    if cfg.push_dataset_to_hub:
-        dataset = _try_load_from_hub(cfg, dataset_hash, split)
-
-    # If not found on hub, try loading from disk
+    dataset = (
+        _try_load_from_hub(cfg, dataset_hash, split)
+        if cfg.push_dataset_to_hub
+        else None
+    )
     if dataset is None:
         dataset = load_preprocessed_dataset(cfg, dataset_hash)
 
