@@ -321,22 +321,18 @@ class JaggedLRRestartScheduler(LRScheduler):
         original = self.inner_schedule.get_lr()
         step = self.last_epoch
 
-        if step < self.restarts_steps - self.anneal_steps:
-            scale = 1
-        else:
+        scale = 1.0
+        if step >= self.restarts_steps - self.anneal_steps:
             per_restart_progress = step % self.restarts_steps
             if per_restart_progress < self.warmup_steps:
-                cycle_t = min(1.0, (per_restart_progress) / self.warmup_steps)
-            elif per_restart_progress > (self.restarts_steps - self.anneal_steps):
-                cycle_t = min(
-                    1.0,
-                    (self.restarts_steps - per_restart_progress) / self.anneal_steps,
-                )
+                cycle_t = min(1.0, per_restart_progress / self.warmup_steps)
+            elif per_restart_progress > self.restarts_steps - self.anneal_steps:
+                remaining = self.restarts_steps - per_restart_progress
+                cycle_t = min(1.0, remaining / self.anneal_steps)
             else:
-                cycle_t = 1
-            scale = cycle_t * (1 - self.min_lr_scale) + self.min_lr_scale
+                cycle_t = 1.0
+            scale = self.min_lr_scale + (1.0 - self.min_lr_scale) * cycle_t
 
-        if isinstance(original, Sequence):
-            return [lr * scale for lr in original]
-
-        return original * scale
+        if not isinstance(original, Sequence):
+            return scale * original
+        return [scale * lr for lr in original]

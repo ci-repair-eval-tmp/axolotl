@@ -284,6 +284,7 @@ class ReLoRAScheduler(LRScheduler):
             scale = 1
         else:
             per_relora_progress = step % self.relora_steps
+            # pylint: disable=duplicate-code
             if per_relora_progress < self.warmup_steps:
                 cycle_t = min(1.0, (per_relora_progress) / self.warmup_steps)
             elif per_relora_progress > (self.relora_steps - self.anneal_steps):
