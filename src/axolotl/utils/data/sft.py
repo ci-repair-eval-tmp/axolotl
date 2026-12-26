@@ -267,19 +267,7 @@ def _load_tokenized_prepared_datasets(
     # Select correct dataset configuration based on split
     cfg_datasets = cfg.test_datasets if split == "test" else cfg.datasets
 
-    # Generate dataset hash for caching
-    dataset_hash = generate_dataset_hash_from_config(
-        cfg, cfg_datasets, tokenizer.name_or_path
-    )
-
-    # Try loading from hub if push_dataset_to_hub is configured
-    dataset = None
-    if cfg.push_dataset_to_hub:
-        dataset = _try_load_from_hub(cfg, dataset_hash, split)
-
-    # If not found on hub, try loading from disk
-    if dataset is None:
-        dataset = load_preprocessed_dataset(cfg, dataset_hash)
+    dataset = _load_preprocessed_or_hub_dataset(tokenizer, cfg, cfg_datasets, split)
 
     # If not found on disk or skipping prepared dataset, load and process raw datasets
     prompters: list[Prompter | None] = []
@@ -314,6 +302,37 @@ def _try_load_from_hub(
     except Exception:  # pylint: disable=broad-except # nosec
         LOG.info("Unable to find prepared dataset in HuggingFace Hub")
         return None
+
+
+def _load_preprocessed_or_hub_dataset(
+    tokenizer: PreTrainedTokenizer,
+    cfg: DictDefault,
+    cfg_datasets: list,
+    split: Literal["train", "test"] = "train",
+) -> Dataset | None:
+    """Load a prepared dataset from the Hub or from local disk, if available.
+
+    Args:
+        tokenizer: Tokenizer for processing text.
+        cfg: Configuration object.
+        cfg_datasets: Dataset configurations for the split.
+        split: Dataset split to load ('train' or 'test').
+
+    Returns:
+        Loaded dataset if found, otherwise None.
+    """
+    dataset_hash = generate_dataset_hash_from_config(
+        cfg, cfg_datasets, tokenizer.name_or_path
+    )
+
+    dataset = None
+    if cfg.push_dataset_to_hub:
+        dataset = _try_load_from_hub(cfg, dataset_hash, split)
+
+    if dataset is None:
+        dataset = load_preprocessed_dataset(cfg, dataset_hash)
+
+    return dataset
 
 
 def _generate_from_iterable_dataset(
