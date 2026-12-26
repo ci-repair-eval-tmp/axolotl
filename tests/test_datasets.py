@@ -411,10 +411,14 @@ class TestDatasetPreparation:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_ds_path = Path(tmp_dir) / "mhenrichsen/alpaca_2k_test"
             tmp_ds_path.mkdir(parents=True, exist_ok=True)
+            # `snapshot_download` doesn't copy anything into `local_dir` when
+            # hf hub is in offline mode, and will raise if that folder is empty.
+            # The dataset is already cached by the session fixtures, so fetch the
+            # snapshot from the local cache and copy its contents into the local
+            # folder ourselves to simulate a dataset downloaded to a local folder.
             snapshot_path = snapshot_download(
                 repo_id="mhenrichsen/alpaca_2k_test",
                 repo_type="dataset",
-                local_dir=tmp_ds_path,
             )
             shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)
 
