@@ -144,3 +144,4 @@ def register_chat_template(template_name: str, chat_template: str):
         raise ValueError(f"Template '{template_name}' already exists.")
 
     _CHAT_TEMPLATES[template_name] = chat_template
+
