@@ -233,8 +233,9 @@ class ModelLoader:
             )
         ):
             resize_kwargs = {}
-            if self.cfg.mean_resizing_embeddings is not None and (
-                self.model_config.model_type != "llava"
+            if (
+                self.cfg.mean_resizing_embeddings is not None
+                and self.model_config.model_type != "llava"
             ):
                 resize_kwargs["mean_resizing"] = self.cfg.mean_resizing_embeddings
             self.model.resize_token_embeddings(embeddings_len, **resize_kwargs)
@@ -297,7 +298,7 @@ class ModelLoader:
             needs_fa2_dtype = True
             if self.cfg.gradient_checkpointing:
                 self.model.gradient_checkpointing_enable(
-                    gradient_checkpointing_kwargs=self.cfg.gradient_checkpointing_kwargs
+                    gradient_checkpointing_kwargs=self.cfg.gradient_checkpointing_kwargs,
                 )
 
         self._prepare_model_for_quantization()
@@ -411,7 +412,7 @@ class ModelLoader:
         if self.cfg.dp_shard_size and self.cfg.dp_shard_size > 1:
             pc_kwargs["dp_shard_size"] = self.cfg.dp_shard_size
             remaining_world_size = remaining_world_size // self.cfg.dp_shard_size
-            
+
         if self.cfg.dp_replicate_size and self.cfg.dp_replicate_size > 1:
             pc_kwargs["dp_replicate_size"] = self.cfg.dp_replicate_size
             remaining_world_size = remaining_world_size // self.cfg.dp_replicate_size
@@ -432,7 +433,6 @@ class ModelLoader:
             partial_state = PartialState()
             partial_state.parallelism_config = parallelism_config
             partial_state.device_mesh = device_mesh
-
 
     def _set_auto_model_loader(self):
         """Set `self.auto_model_loader`. Defaults to `transformers.AutoModelForCausalLM`
@@ -489,7 +489,7 @@ class ModelLoader:
             # For QLoRA + FSDP, we still need to set device_map to "auto" for proper initialization
             if self.is_qlora_and_fsdp_enabled:
                 self.model_kwargs["device_map"] = {
-                    "": int(os.environ.get("LOCAL_RANK", 0))
+                    "": int(os.environ.get("LOCAL_RANK", 0)),
                 }
             # For other FSDP cases, don't set device_map at all
         elif not is_ds_zero3:
