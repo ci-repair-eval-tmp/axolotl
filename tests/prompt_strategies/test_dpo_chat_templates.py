@@ -115,7 +115,7 @@ class TestAssistantDPOChatTemplateLlama3:
                 }
             )
         )
-        result = transform_fn(assistant_dataset[0], tokenizer=llama3_tokenizer)
+        result = transform_fn(assistant_dataset[0], tokenizer=llama3_tokenizer)  # pylint: disable=not-callable
         assert result["prompt"] == (
             "<|begin_of_text|>"
             + "<|start_header_id|>user<|end_header_id|>\n\nhello<|eot_id|>"
@@ -150,7 +150,7 @@ class TestAssistantDPOChatTemplateLlama3:
                 }
             )
         )
-        result = transform_fn(custom_assistant_dataset[0], tokenizer=llama3_tokenizer)
+        result = transform_fn(custom_assistant_dataset[0], tokenizer=llama3_tokenizer)  # pylint: disable=not-callable
         assert result["prompt"] == (
             "<|begin_of_text|>"
             + "<|start_header_id|>user<|end_header_id|>\n\nhello<|eot_id|>"
@@ -181,7 +181,7 @@ class TestAssistantDPOChatTemplatePhi3:
                 }
             )
         )
-        result = transform_fn(assistant_dataset[0], tokenizer=phi3_tokenizer)
+        result = transform_fn(assistant_dataset[0], tokenizer=phi3_tokenizer)  # pylint: disable=not-callable
         assert result["prompt"] == (
             "<|user|>\nhello<|end|>\n"
             + "<|assistant|>\nhello<|end|>\n"
@@ -211,7 +211,7 @@ class TestAssistantDPOChatTemplateGemma:
                 }
             )
         )
-        result = transform_fn(assistant_dataset[0], tokenizer=gemma_tokenizer)
+        result = transform_fn(assistant_dataset[0], tokenizer=gemma_tokenizer)  # pylint: disable=not-callable
         assert result["prompt"] == (
             "<bos><start_of_turn>user\nhello<end_of_turn>\n"
             + "<start_of_turn>model\nhello<end_of_turn>\n"
