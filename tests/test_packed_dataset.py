@@ -82,6 +82,7 @@ class TestPacking(unittest.TestCase):
                 "tokenizer_type": "AutoTokenizer",
                 "sequence_len": 1024,
                 "sample_packing": True,
+                "sample_packing_eff_est": 1.0,
                 "multipack_real_batches": False,
                 "eval_sample_packing": True,
                 "adapter": "lora",

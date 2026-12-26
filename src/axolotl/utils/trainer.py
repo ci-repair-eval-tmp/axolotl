@@ -480,17 +480,26 @@ def calculate_total_num_steps(cfg, train_dataset, update=True):
             LOG.debug(f"data_loader_len: {data_loader_len}")
             # FIXME: is there a bug here somewhere? the total num steps depends
             # on the agreed on value for sample_packing_eff_est
+            num_epochs = cfg.num_epochs if cfg.num_epochs is not None else 1
+            sequence_parallel_degree = (
+                cfg.sequence_parallel_degree
+                if cfg.sequence_parallel_degree is not None
+                else 1
+            )
+            tensor_parallel_size = (
+                cfg.tensor_parallel_size if cfg.tensor_parallel_size is not None else 1
+            )
             total_num_steps = int(
                 math.floor(
                     data_loader_len
-                    * cfg.num_epochs
-                    * cfg.sequence_parallel_degree
-                    * cfg.tensor_parallel_size
+                    * num_epochs
+                    * sequence_parallel_degree
+                    * tensor_parallel_size
                 )
             )
             if cfg.dataloader_drop_last:
                 # drop the last batch for each epoch
-                total_num_steps -= int(math.ceil(cfg.num_epochs))
+                total_num_steps -= int(math.ceil(num_epochs))
 
             def calc_sample_packing_eff_est(estimates: List[float]):
                 LOG.info(f"sample_packing_eff_est across ranks: {repr(estimates)}")
