@@ -3,8 +3,8 @@
 import functools
 import hashlib
 import time
-from typing import Optional
 from enum import Enum
+from typing import Optional
 
 import huggingface_hub
 import numpy as np
@@ -29,9 +29,7 @@ class RetryStrategy(Enum):
     EXPONENTIAL = 3
 
 
-def retry_on_request_exceptions(
-    max_retries=3, delay=1, retry_strategy: RetryStrategy = RetryStrategy.LINEAR
-):
+def retry_on_request_exceptions(max_retries=3, delay=1, retry_strategy: RetryStrategy = RetryStrategy.LINEAR):
     def decorator(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):  # pylint: disable=inconsistent-return-statements
