@@ -56,43 +56,6 @@ class QuartoGenerator:
                     return ast.unparse(node.annotation)
 
         return "unknown"
-        """Format field type information in a readable way."""
-        # Handle fallback case where we only have basic info
-        if field_info.get("type") == "unknown":
-            return "unknown"
-
-        if "anyOf" in field_info:
-            types = []
-            is_optional = False
-
-            for option in field_info["anyOf"]:
-                if option.get("type") == "null":
-                    is_optional = True
-                elif option.get("type"):
-                    types.append(option["type"])
-                elif "$ref" in option:
-                    ref_name = option["$ref"].split("/")[-1]
-                    types.append(ref_name)
-
-            type_str = " | ".join(types) if types else "unknown"
-            return f"{type_str} | None" if is_optional else type_str
-
-        field_type = field_info.get("type", "unknown")
-
-        if field_type == "array":
-            items = field_info.get("items", {})
-            if items.get("type"):
-                item_type = items["type"]
-            elif "$ref" in items:
-                item_type = items["$ref"].split("/")[-1]
-            else:
-                item_type = "unknown"
-            return f"list[{item_type}]"
-
-        if field_type == "object":
-            return "dict"
-
-        return field_type
 
     def _extract_field_groups_from_source(
         self, model_class: type[BaseModel]
@@ -200,19 +163,21 @@ class QuartoGenerator:
             if is_new_group:
                 # Check lines before this field for comments
                 start_check = max(0, current_line - 5)
-                for line_idx in range(start_check, current_line - 1):
-                    if line_idx < len(source_lines):
-                        line = source_lines[line_idx].strip()
-                        if line.startswith("#") and not line.startswith("# "):
-                            # This might be a section comment
-                            comment_text = line.lstrip("#").strip()
-                            if len(
-                                comment_text
-                            ) > 0 and not comment_text.lower().startswith(
-                                ("todo", "fixme", "note")
-                            ):
-                                current_group_title = comment_text.title()
-                                current_group_comment = comment_text
+                for line in source_lines[start_check : current_line - 1]:
+                    stripped_line = line.strip()
+                    if (
+                        not stripped_line.startswith("#")
+                        or stripped_line.startswith("# ")
+                    ):
+                        continue
+                    # This might be a section comment
+                    comment_text = stripped_line.lstrip("#").strip()
+                    if not comment_text or comment_text.lower().startswith(
+                        ("todo", "fixme", "note")
+                    ):
+                        continue
+                    current_group_title = comment_text.title()
+                    current_group_comment = comment_text
 
             current_group_fields.append(field_name)
 
@@ -290,7 +255,7 @@ class QuartoGenerator:
             schema = model_class.model_json_schema()
             properties = schema.get("properties", {})
             required = schema.get("required", [])
-        except Exception as e:
+        except (TypeError, ValueError) as e:
             print(
                 f"Warning: Could not generate JSON schema ({e}). Using model fields instead."
             )
@@ -300,11 +265,9 @@ class QuartoGenerator:
             for field_name, field_info in model_class.model_fields.items():
                 # Extract description from json_schema_extra or field info
                 description = ""
-                if (
-                    hasattr(field_info, "json_schema_extra")
-                    and field_info.json_schema_extra
-                ):
-                    description = field_info.json_schema_extra.get("description", "")
+                json_schema_extra = getattr(field_info, "json_schema_extra", None)
+                if isinstance(json_schema_extra, dict):
+                    description = json_schema_extra.get("description", "")
                 elif hasattr(field_info, "description") and field_info.description:
                     description = field_info.description
 
