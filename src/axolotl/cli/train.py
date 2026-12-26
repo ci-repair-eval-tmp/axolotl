@@ -67,9 +67,7 @@ def do_cli(config: Union[Path, str] = Path("examples/"), **kwargs):
     # pylint: disable=duplicate-code
     parsed_cfg = load_cfg(config, **kwargs)
     parser = HfArgumentParser(TrainerCliArgs)
-    parsed_cli_args, _ = parser.parse_args_into_dataclasses(
-        return_remaining_strings=True
-    )
+    parsed_cli_args, _ = parser.parse_args_into_dataclasses(return_remaining_strings=True)
 
     if parsed_cfg.use_ray:
         from ray.train import RunConfig, ScalingConfig
@@ -111,7 +109,7 @@ def ray_train_func(kwargs: dict):
 
     # Register plugins in Ray workers
     if cfg.get("plugins"):
-        from axolotl.cli.config import prepare_plugins, plugin_set_cfg
+        from axolotl.cli.config import plugin_set_cfg, prepare_plugins
         prepare_plugins(cfg)
         plugin_set_cfg(cfg)
 
