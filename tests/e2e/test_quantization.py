@@ -54,24 +54,24 @@ def model():
 ptq_config_test_cases = [
     # weight_dtype, activation_dtype, group_size, expected_type, expected_params
     (
-        TorchIntDType.uint4,
+        TorchIntDType.UINT4,
         None,
         None,
         UIntXWeightOnlyConfig,
         {"dtype": torch.uint4, "group_size": None},
     ),
-    (TorchIntDType.int8, None, 32, Int8WeightOnlyConfig, {"group_size": 32}),
-    (TorchIntDType.int4, None, 4, Int4WeightOnlyConfig, {"group_size": 4}),
+    (TorchIntDType.INT8, None, 32, Int8WeightOnlyConfig, {"group_size": 32}),
+    (TorchIntDType.INT4, None, 4, Int4WeightOnlyConfig, {"group_size": 4}),
     (
-        TorchIntDType.int4,
-        TorchIntDType.int4,
+        TorchIntDType.INT4,
+        TorchIntDType.INT4,
         None,
         Int4DynamicActivationInt4WeightConfig,
         {},
     ),
     (
-        TorchIntDType.int8,
-        TorchIntDType.int8,
+        TorchIntDType.INT8,
+        TorchIntDType.INT8,
         None,
         Int8DynamicActivationInt8WeightConfig,
         {},
@@ -80,13 +80,13 @@ ptq_config_test_cases = [
 
 ptq_test_cases = [
     # weight_dtype, activation_dtype, group_size, quantize_embedding, expected_exception
-    (TorchIntDType.int8, None, 8, False, None),
-    (TorchIntDType.int4, None, 4, True, None),
-    (TorchIntDType.uint4, None, 8, False, None),
-    (TorchIntDType.int4, TorchIntDType.int4, 8, False, None),
-    (TorchIntDType.int8, TorchIntDType.int8, 8, True, None),
-    (TorchIntDType.int8, None, None, False, ValueError),
-    (TorchIntDType.int4, None, None, False, ValueError),
+    (TorchIntDType.INT8, None, 8, False, None),
+    (TorchIntDType.INT4, None, 4, True, None),
+    (TorchIntDType.UINT4, None, 8, False, None),
+    (TorchIntDType.INT4, TorchIntDType.INT4, 8, False, None),
+    (TorchIntDType.INT8, TorchIntDType.INT8, 8, True, None),
+    (TorchIntDType.INT8, None, None, False, ValueError),
+    (TorchIntDType.INT4, None, None, False, ValueError),
 ]
 
 
@@ -121,10 +121,10 @@ class TestQuantization:
                 assert getattr(config, param_name) == param_value
 
     @pytest.mark.parametrize(
-        "weight_dtype", [TorchIntDType.int8, TorchIntDType.int4, TorchIntDType.uint4]
+        "weight_dtype", [TorchIntDType.INT8, TorchIntDType.INT4, TorchIntDType.UINT4]
     )
     @pytest.mark.parametrize(
-        "activation_dtype", [None, TorchIntDType.int4, TorchIntDType.int8]
+        "activation_dtype", [None, TorchIntDType.INT4, TorchIntDType.INT8]
     )
     @pytest.mark.parametrize("group_size", [4, 8])
     @pytest.mark.parametrize("quantize_embedding", [False, True])
