@@ -15,18 +15,17 @@ class TestPreprocess:
 
     def test_w_deepspeed(self, temp_dir):
         """make sure preproces doesn't choke when using deepspeed in the config"""
+        dataset_config = {
+            "path": "tatsu-lab/alpaca",
+            "split": "train[:10%]",
+            "type": "alpaca",
+        }
         cfg = DictDefault(
             {
                 "base_model": "Qwen/Qwen2.5-0.5B",
                 "sequence_len": 2048,
                 "val_set_size": 0.01,
-                "datasets": [
-                    {
-                        "path": "tatsu-lab/alpaca",
-                        "type": "alpaca",
-                        "split": "train[:10%]",
-                    },
-                ],
+                "datasets": [dataset_config],
                 "num_epochs": 1,
                 "micro_batch_size": 2,
                 "gradient_accumulation_steps": 1,

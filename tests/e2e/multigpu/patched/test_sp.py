@@ -41,13 +41,13 @@ class TestSequenceParallelism:
                 "lora_dropout": 0.05,
                 "lora_target_linear": True,
                 "lora_modules_to_save": ["embed_tokens", "lm_head"],
-                "special_tokens": {"pad_token": "<|endoftext|>"},
+                "special_tokens": dict(pad_token="<|endoftext|>"),
                 "datasets": [
-                    {
-                        "path": "tatsu-lab/alpaca",
-                        "type": "alpaca",
-                        "split": "train[:10%]",
-                    },
+                    dict(
+                        path="tatsu-lab/alpaca",
+                        type="alpaca",
+                        split="train[:10%]",
+                    ),
                 ],
                 "num_epochs": 1,
                 "max_steps": 8,
