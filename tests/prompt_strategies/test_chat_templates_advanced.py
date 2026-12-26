@@ -1294,53 +1294,55 @@ class TestChatTemplateToolCalling:
         LOG.info("Testing tool calling with llama3 tokenizer and llama4 chat template")
 
         # Create tool calling dataset
+        def make_tool(name, description, parameters):
+            """Create a tool definition dictionary."""
+            return {
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "description": description,
+                    "parameters": parameters,
+                },
+            }
+
         tool_calling_dataset = [
             {
                 "tools": [
-                    {
-                        "type": "function",
-                        "function": {
-                            "name": "xml_escape",
-                            "description": 'Replaces any "<", ">", or "&" characters in the input string with their corresponding XML entities.',
-                            "parameters": {
-                                "type": "object",
-                                "properties": {
-                                    "s": {
-                                        "type": "string",
-                                        "description": "The input string to be XML-escaped.",
-                                    }
-                                },
-                                "required": ["s"],
+                    make_tool(
+                        "xml_escape",
+                        'Replaces any "<", ">", or "&" characters in the input string with their corresponding XML entities.',
+                        {
+                            "type": "object",
+                            "properties": {
+                                "s": {
+                                    "type": "string",
+                                    "description": "The input string to be XML-escaped.",
+                                }
                             },
+                            "required": ["s"],
                         },
-                    },
-                    {
-                        "type": "function",
-                        "function": {
-                            "name": "multiples",
-                            "description": "Generates a list of all the multiples of a number that are less than a given limit.",
-                            "parameters": {
-                                "type": "object",
-                                "properties": {
-                                    "number": {
-                                        "type": "integer",
-                                        "description": "The number to find multiples of.",
-                                    },
-                                    "limit": {
-                                        "type": "integer",
-                                        "description": "The upper limit for the multiples.",
-                                    },
+                    ),
+                    make_tool(
+                        "multiples",
+                        "Generates a list of all the multiples of a number that are less than a given limit.",
+                        {
+                            "type": "object",
+                            "properties": {
+                                "number": {
+                                    "type": "integer",
+                                    "description": "The number to find multiples of.",
                                 },
-                                "required": ["number", "limit"],
+                                "limit": {
+                                    "type": "integer",
+                                    "description": "The upper limit for the multiples.",
+                                },
                             },
+                            "required": ["number", "limit"],
                         },
-                    },
+                    ),
                 ],
                 "messages": [
-                    {
-                        "role": "user",
-                        "content": "Can you help me find multiples of 5 that are less than 20?",
-                    },
+                    {"role": "user", "content": "Can you help me find multiples of 5 that are less than 20?"},
                     {
                         "role": "assistant",
                         "tool_calls": [
@@ -1348,19 +1350,13 @@ class TestChatTemplateToolCalling:
                                 "type": "function",
                                 "function": {
                                     "name": "multiples",
-                                    "arguments": {
-                                        "number": 5,
-                                        "limit": 20,
-                                    },
+                                    "arguments": {"number": 5, "limit": 20},
                                 },
                             }
                         ],
                     },
                     {"role": "tool", "name": "multiples", "content": "5,10,15"},
-                    {
-                        "role": "assistant",
-                        "content": "The multiples of 5 less than 20 are: 5, 10, and 15.",
-                    },
+                    {"role": "assistant", "content": "The multiples of 5 less than 20 are: 5, 10, and 15."},
                 ],
             }
         ]
