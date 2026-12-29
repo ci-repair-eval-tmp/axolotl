@@ -64,14 +64,27 @@ def parse_requirements(extras_require_map):
             else:
                 raise ValueError("Invalid version format")
 
+            # xformers publishes a single wheel per torch release and every
+            # wheel hard-pins the exact torch build it was compiled against
+            # (e.g. xformers 0.0.30 requires torch==2.7.0). Since the torch
+            # version above is pinned exactly, hard-coding one exact xformers
+            # version only resolves for the single torch release it was built
+            # against; every other torch version in the CI matrix makes pip
+            # fail with ResolutionImpossible before any test runs (torch 2.8.0
+            # and 2.9.0 used to fall into the xformers==0.0.30 branch). Require
+            # the first xformers build released for the installed torch line
+            # instead, so the resolver selects the wheel whose torch pin
+            # matches the torch that is already installed and newer torch
+            # bumps keep resolving.
             if (major, minor) >= (2, 7):
+                xformers_first_build = (
+                    "0.0.30" if (major, minor) == (2, 7) else "0.0.31"
+                )
                 _install_requires.pop(_install_requires.index(xformers_version))
+                _install_requires.append(f"xformers>={xformers_first_build}")
                 if patch == 0:
-                    _install_requires.append("xformers==0.0.30")
-                    # vllm 0.9.x is incompatible with latest transformers
+                    # vllm 0.9.x/.10.x is incompatible with latest transformers
                     extras_require_map.pop("vllm")
-                else:
-                    _install_requires.append("xformers==0.0.31")
             elif (major, minor) >= (2, 6):
                 _install_requires.pop(_install_requires.index(xformers_version))
                 _install_requires.append("xformers==0.0.29.post3")
