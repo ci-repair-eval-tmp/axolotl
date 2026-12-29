@@ -411,10 +411,14 @@ class TestDatasetPreparation:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_ds_path = Path(tmp_dir) / "mhenrichsen/alpaca_2k_test"
             tmp_ds_path.mkdir(parents=True, exist_ok=True)
+            # The test runs with HF_HUB_OFFLINE=1, so resolve the dataset from
+            # the local hub cache. Passing local_dir here would force an API
+            # lookup first, which cannot succeed while offline when the target
+            # directory is still empty.
             snapshot_path = snapshot_download(
                 repo_id="mhenrichsen/alpaca_2k_test",
                 repo_type="dataset",
-                local_dir=tmp_ds_path,
+                local_files_only=True,
             )
             shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)
 
