@@ -1290,6 +1290,7 @@ class TestChatTemplateToolCalling:
     def test_tool_calling_with_llama4_template(
         self,
         llama3_tokenizer,
+        multiples_tool,
     ):
         LOG.info("Testing tool calling with llama3 tokenizer and llama4 chat template")
 
@@ -1314,27 +1315,7 @@ class TestChatTemplateToolCalling:
                             },
                         },
                     },
-                    {
-                        "type": "function",
-                        "function": {
-                            "name": "multiples",
-                            "description": "Generates a list of all the multiples of a number that are less than a given limit.",
-                            "parameters": {
-                                "type": "object",
-                                "properties": {
-                                    "number": {
-                                        "type": "integer",
-                                        "description": "The number to find multiples of.",
-                                    },
-                                    "limit": {
-                                        "type": "integer",
-                                        "description": "The upper limit for the multiples.",
-                                    },
-                                },
-                                "required": ["number", "limit"],
-                            },
-                        },
-                    },
+                    multiples_tool,
                 ],
                 "messages": [
                     {
