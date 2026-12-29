@@ -1,10 +1,8 @@
-# StableMax integration entry point
-
-import torch
+"""StableMax integration entry point."""
 
 from axolotl.integrations.base import BasePlugin
 
-from .args import StableMaxArgs  # noqa: F401
+from .args import StableMaxArgs  # pylint: disable=unused-import  # noqa: F401
 from .stablemax import stablemax_cross_entropy
 
 
