@@ -10,6 +10,16 @@ from pathlib import Path
 from setuptools import find_packages, setup
 
 
+# xformers releases hard-pin a single exact torch build, so the version to use
+# depends on the full (major, minor, patch) torch version.
+XFORMERS_PINS = {
+    (2, 7, 0): "xformers==0.0.30",
+    (2, 7, 1): "xformers==0.0.31.post1",
+}
+# lower bound used when no verified xformers pin exists for the installed torch
+XFORMERS_MIN_VERSION = "0.0.30"
+
+
 def parse_requirements(extras_require_map):
     _install_requires = []
     _dependency_links = []
@@ -66,10 +76,18 @@ def parse_requirements(extras_require_map):
 
             if (major, minor) >= (2, 7):
                 _install_requires.pop(_install_requires.index(xformers_version))
-                if patch == 0:
-                    _install_requires.append("xformers==0.0.30")
+                # every xformers release hard-pins the exact torch build it was
+                # compiled against, and a new release is published for each torch
+                # release. only pin xformers for torch builds whose matching
+                # xformers release is known; for any other (e.g. newer) torch
+                # build keep a lower bound so the resolver can select the
+                # xformers release that actually matches the installed torch
+                # instead of imposing a pin that requires a different one.
+                xformers_pin = XFORMERS_PINS.get((major, minor, patch))
+                if xformers_pin:
+                    _install_requires.append(xformers_pin)
                 else:
-                    _install_requires.append("xformers==0.0.31.post1")
+                    _install_requires.append(f"xformers>={XFORMERS_MIN_VERSION}")
                 extras_require_map["vllm"] = ["vllm>=0.9.0"]
             elif (major, minor) >= (2, 6):
                 _install_requires.pop(_install_requires.index(xformers_version))
