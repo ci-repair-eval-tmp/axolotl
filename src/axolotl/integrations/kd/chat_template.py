@@ -189,7 +189,11 @@ class KDStrategyLoader(StrategyLoader):
     Load ChatTemplateStrategy with KD support using StrategyLoader.
     """
 
-    def _get_strategy_cls(self):
+    def _get_strategy_cls(self, cfg):
+        # Signature must match StrategyLoader._get_strategy_cls so the
+        # loader's type dispatch works; KD intentionally returns its own
+        # strategy class regardless of tokenizer configuration.
+        _ = cfg
         return ChatTemplateStrategyWithKD
 
     def _get_strategy_params(self, cfg, ds_cfg: Dict[str, Any]):
