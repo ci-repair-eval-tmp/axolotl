@@ -58,7 +58,16 @@ def parse_requirements():
             else:
                 raise ValueError("Invalid version format")
 
-            if (major, minor) >= (2, 5):
+            if (major, minor) >= (2, 8):
+                # every xformers release is built against one torch release and
+                # pins it in its metadata, so a hard-coded xformers pin is only
+                # valid for that one torch release. for torch >= 2.8 there is no
+                # verified xformers build to pin to, and pinning one anyway makes
+                # the metadata unsatisfiable (pip: ResolutionImpossible). keep
+                # the flexible `xformers>=...` requirement from requirements.txt
+                # so the resolver picks a build matching the installed torch.
+                pass
+            elif (major, minor) >= (2, 5):
                 _install_requires.pop(_install_requires.index(xformers_version))
                 if patch == 0:
                     _install_requires.append("xformers==0.0.28.post2")
