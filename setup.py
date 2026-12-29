@@ -64,8 +64,23 @@ def parse_requirements(extras_require_map):
             else:
                 raise ValueError("Invalid version format")
 
-            if (major, minor) >= (2, 7):
+            if (major, minor) >= (2, 10):
+                # xformers has not published a build for this torch minor yet;
+                # keep the flexible requirement from requirements.txt so pip can
+                # resolve the xformers wheel built for the installed torch
+                pass
+            elif (major, minor) >= (2, 9):
                 _install_requires.pop(_install_requires.index(xformers_version))
+                # xformers 0.0.33.x wheels are built against torch 2.9.x
+                _install_requires.append("xformers>=0.0.33,<0.0.34")
+            elif (major, minor) >= (2, 8):
+                _install_requires.pop(_install_requires.index(xformers_version))
+                # xformers 0.0.32.x wheels are built against torch 2.8.x
+                _install_requires.append("xformers>=0.0.32,<0.0.33")
+            elif (major, minor) >= (2, 7):
+                _install_requires.pop(_install_requires.index(xformers_version))
+                # patch releases of torch 2.7 have their own xformers builds;
+                # do not reuse them for newer torch minors (see branches above)
                 if patch == 0:
                     _install_requires.append("xformers==0.0.30")
                     # vllm 0.9.x is incompatible with latest transformers
