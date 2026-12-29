@@ -64,7 +64,20 @@ def parse_requirements(extras_require_map):
             else:
                 raise ValueError("Invalid version format")
 
-            if (major, minor) >= (2, 7):
+            # xformers ships a wheel per torch release and each wheel pins that
+            # exact torch version, so the requirement has to track the installed
+            # torch minor. A ">=" cascade that stops at (2, 7) hands torch 2.8
+            # and 2.9 the xformers build for torch 2.7 and the generated
+            # metadata becomes unsatisfiable (pip ResolutionImpossible).
+            if (major, minor) >= (2, 9):
+                _install_requires.pop(_install_requires.index(xformers_version))
+                _install_requires.append("xformers>=0.0.33,<0.0.34")
+                extras_require_map["vllm"] = ["vllm>=0.9.0"]
+            elif (major, minor) >= (2, 8):
+                _install_requires.pop(_install_requires.index(xformers_version))
+                _install_requires.append("xformers>=0.0.32,<0.0.33")
+                extras_require_map["vllm"] = ["vllm>=0.9.0"]
+            elif (major, minor) >= (2, 7):
                 _install_requires.pop(_install_requires.index(xformers_version))
                 if patch == 0:
                     _install_requires.append("xformers==0.0.30")
