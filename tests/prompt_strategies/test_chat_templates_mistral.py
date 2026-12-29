@@ -1,5 +1,9 @@
 """Test chat templates for mistral-common wrapper tokenizer"""
 
+# tool/chat-template fixtures in this module intentionally mirror the ones in
+# tests/prompt_strategies/test_chat_templates_advanced.py, which trips
+# pylint's R0801 duplicate-code check just like the other chat template tests
+# pylint: disable=duplicate-code
 import unittest
 from typing import TYPE_CHECKING
 
