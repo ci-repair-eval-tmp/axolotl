@@ -20,6 +20,7 @@ from axolotl.utils.chat_templates import get_chat_template
 from axolotl.utils.logging import get_logger
 
 from tests.hf_offline_utils import enable_hf_offline
+from tests.prompt_strategies.tool_call_data import multiples_tool, tool_call_message
 
 LOG = get_logger(__name__)
 
@@ -1314,48 +1315,14 @@ class TestChatTemplateToolCalling:
                             },
                         },
                     },
-                    {
-                        "type": "function",
-                        "function": {
-                            "name": "multiples",
-                            "description": "Generates a list of all the multiples of a number that are less than a given limit.",
-                            "parameters": {
-                                "type": "object",
-                                "properties": {
-                                    "number": {
-                                        "type": "integer",
-                                        "description": "The number to find multiples of.",
-                                    },
-                                    "limit": {
-                                        "type": "integer",
-                                        "description": "The upper limit for the multiples.",
-                                    },
-                                },
-                                "required": ["number", "limit"],
-                            },
-                        },
-                    },
+                    multiples_tool(),
                 ],
                 "messages": [
                     {
                         "role": "user",
                         "content": "Can you help me find multiples of 5 that are less than 20?",
                     },
-                    {
-                        "role": "assistant",
-                        "tool_calls": [
-                            {
-                                "type": "function",
-                                "function": {
-                                    "name": "multiples",
-                                    "arguments": {
-                                        "number": 5,
-                                        "limit": 20,
-                                    },
-                                },
-                            }
-                        ],
-                    },
+                    tool_call_message({"number": 5, "limit": 20}),
                     {"role": "tool", "name": "multiples", "content": "5,10,15"},
                     {
                         "role": "assistant",
