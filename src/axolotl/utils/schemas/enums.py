@@ -6,17 +6,18 @@ import torch
 from packaging import version
 
 torch_version = str(torch.__version__).split("+", maxsplit=1)[0]
-if version.parse(torch_version) < version.parse("2.6.0"):
-    # no-op - config validation should handle erroring out. this guards a `torch.int4` import being
-    # unavailable in torch < 2.6
-    class TorchIntDType(Enum):
-        """Dummy class for import guarding"""
+# `uint*`/`int4` dtypes only exist from torch 2.6 onwards, so the enum members are
+# declared conditionally. declaring `TorchIntDType` exactly once keeps static type
+# checkers happy, while older torch versions get an intentionally empty enum -
+# config validation handles erroring out for the unsupported dtypes (no
+# `torch.int4` attribute access may be attempted on those versions).
+_TORCH_HAS_INT_DTYPES = version.parse(torch_version) >= version.parse("2.6.0")
 
-else:
 
-    class TorchIntDType(Enum):
-        """Torch integer data types"""
+class TorchIntDType(Enum):
+    """Torch integer data types"""
 
+    if _TORCH_HAS_INT_DTYPES:
         uint1 = torch.uint1  # pylint: disable=invalid-name
         uint2 = torch.uint2  # pylint: disable=invalid-name
         uint3 = torch.uint3  # pylint: disable=invalid-name
