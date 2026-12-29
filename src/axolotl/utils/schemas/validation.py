@@ -1076,7 +1076,7 @@ class ComplexValidationMixin:
         return self
 
     @model_validator(mode="after")
-    def check_tensor_parallel_size(self):
+    def default_tensor_parallel_size(self):
         if not self.tensor_parallel_size:
             self.tensor_parallel_size = 1
         return self
