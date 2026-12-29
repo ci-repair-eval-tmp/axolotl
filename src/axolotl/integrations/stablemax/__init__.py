@@ -1,6 +1,4 @@
-# StableMax integration entry point
-
-import torch
+"""StableMax integration entry point for Axolotl."""
 
 from axolotl.integrations.base import BasePlugin
 
