@@ -64,12 +64,25 @@ def parse_requirements(extras_require_map):
             else:
                 raise ValueError("Invalid version format")
 
+            # xformers wheels are built against one exact torch release, so a
+            # pin that does not match the installed torch makes the whole
+            # requirement set unsatisfiable (pip ResolutionImpossible). Key the
+            # pin on the full torch version, and only pin releases we have a
+            # known-good xformers build for; otherwise keep the unpinned
+            # requirements.txt constraint so that pip can resolve the xformers
+            # wheel that was built for the installed torch.
+            xformers_pins = {
+                (2, 7, 0): "xformers==0.0.30",
+                (2, 7, 1): "xformers==0.0.31.post1",
+                (2, 8, 0): "xformers==0.0.32.post2",
+                (2, 9, 0): "xformers==0.0.33.post1",
+            }
+
             if (major, minor) >= (2, 7):
-                _install_requires.pop(_install_requires.index(xformers_version))
-                if patch == 0:
-                    _install_requires.append("xformers==0.0.30")
-                else:
-                    _install_requires.append("xformers==0.0.31.post1")
+                xformers_pin = xformers_pins.get((major, minor, patch))
+                if xformers_pin is not None:
+                    _install_requires.pop(_install_requires.index(xformers_version))
+                    _install_requires.append(xformers_pin)
                 extras_require_map["vllm"] = ["vllm>=0.9.0"]
             elif (major, minor) >= (2, 6):
                 _install_requires.pop(_install_requires.index(xformers_version))
