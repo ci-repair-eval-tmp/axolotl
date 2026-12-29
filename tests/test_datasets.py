@@ -411,10 +411,16 @@ class TestDatasetPreparation:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_ds_path = Path(tmp_dir) / "mhenrichsen/alpaca_2k_test"
             tmp_ds_path.mkdir(parents=True, exist_ok=True)
+            # This test runs with HF_HUB_OFFLINE=1 (@enable_hf_offline), and
+            # huggingface_hub only resolves a snapshot from the local cache when
+            # `local_dir` is not passed: with `local_dir` set it insists on a Hub
+            # round-trip and raises LocalEntryNotFoundError while offline. The
+            # dataset is already in the cache (see the session fixtures in
+            # tests/conftest.py), so resolve the cached snapshot and copy it into
+            # the temp local folder below, which is what this test exercises.
             snapshot_path = snapshot_download(
                 repo_id="mhenrichsen/alpaca_2k_test",
                 repo_type="dataset",
-                local_dir=tmp_ds_path,
             )
             shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)
 
