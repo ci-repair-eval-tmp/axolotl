@@ -295,6 +295,39 @@ def get_cosine_schedule_with_warmup_decay_constant(
     return LambdaLR(optimizer, lr_lambda, last_epoch)
 
 
+def _scale_lr_with_restarts(
+    inner_schedule: LRScheduler,
+    last_epoch: int,
+    restart_steps: int,
+    warmup_steps: int,
+    anneal_steps: int,
+    min_lr_scale: float,
+    first_restart_step: int,
+) -> float | Sequence[float]:
+    """Scale a wrapped scheduler's learning rate around jagged restarts."""
+    inner_schedule.last_epoch = last_epoch
+    original = inner_schedule.get_lr()
+
+    if last_epoch < first_restart_step:
+        scale = 1
+    else:
+        per_restart_progress = last_epoch % restart_steps
+        if per_restart_progress < warmup_steps:
+            cycle_t = min(1.0, per_restart_progress / warmup_steps)
+        elif per_restart_progress > restart_steps - anneal_steps:
+            cycle_t = min(
+                1.0,
+                (restart_steps - per_restart_progress) / anneal_steps,
+            )
+        else:
+            cycle_t = 1
+        scale = cycle_t * (1 - min_lr_scale) + min_lr_scale
+
+    if isinstance(original, Sequence):
+        return [lr * scale for lr in original]
+    return original * scale
+
+
 class JaggedLRRestartScheduler(LRScheduler):
     """Wraps another scheduler to apply per-lora-restart learning rate warmups."""
 
@@ -307,7 +340,6 @@ class JaggedLRRestartScheduler(LRScheduler):
         jagged_restart_anneal_steps: int = 1,
         min_lr_scale: float = 0.001,
     ) -> None:
-        # pylint: disable=duplicate-code
         self.inner_schedule = inner_schedule
         self.restarts_steps = jagged_restart_steps
         self.warmup_steps = jagged_restart_warmup_steps
@@ -316,27 +348,12 @@ class JaggedLRRestartScheduler(LRScheduler):
         super().__init__(optimizer, inner_schedule.last_epoch, inner_schedule.verbose)
 
     def get_lr(self) -> float | Sequence[float]:
-        self.inner_schedule.last_epoch = self.last_epoch
-
-        original = self.inner_schedule.get_lr()
-        step = self.last_epoch
-
-        if step < self.restarts_steps - self.anneal_steps:
-            scale = 1
-        else:
-            per_restart_progress = step % self.restarts_steps
-            if per_restart_progress < self.warmup_steps:
-                cycle_t = min(1.0, (per_restart_progress) / self.warmup_steps)
-            elif per_restart_progress > (self.restarts_steps - self.anneal_steps):
-                cycle_t = min(
-                    1.0,
-                    (self.restarts_steps - per_restart_progress) / self.anneal_steps,
-                )
-            else:
-                cycle_t = 1
-            scale = cycle_t * (1 - self.min_lr_scale) + self.min_lr_scale
-
-        if isinstance(original, Sequence):
-            return [lr * scale for lr in original]
-
-        return original * scale
+        return _scale_lr_with_restarts(
+            self.inner_schedule,
+            self.last_epoch,
+            self.restarts_steps,
+            self.warmup_steps,
+            self.anneal_steps,
+            self.min_lr_scale,
+            self.restarts_steps - self.anneal_steps,
+        )

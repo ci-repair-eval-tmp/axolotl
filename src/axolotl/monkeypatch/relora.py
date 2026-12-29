@@ -27,6 +27,7 @@ from transformers.trainer_utils import PREFIX_CHECKPOINT_DIR
 from axolotl.utils.dict import DictDefault
 from axolotl.utils.distributed import barrier, is_main_process
 from axolotl.utils.logging import get_logger
+from axolotl.utils.schedulers import _scale_lr_with_restarts
 
 LOG = get_logger(__name__)
 
@@ -274,30 +275,16 @@ class ReLoRAScheduler(LRScheduler):
         self.min_lr_scale = min_lr_scale
         super().__init__(optimizer, inner_schedule.last_epoch)
 
-    def get_lr(self) -> float:
-        self.inner_schedule.last_epoch = self.last_epoch
-
-        original = self.inner_schedule.get_lr()
-        step = self.last_epoch
-
-        if step < self.relora_steps - self.warmup_steps:
-            scale = 1
-        else:
-            per_relora_progress = step % self.relora_steps
-            if per_relora_progress < self.warmup_steps:
-                cycle_t = min(1.0, (per_relora_progress) / self.warmup_steps)
-            elif per_relora_progress > (self.relora_steps - self.anneal_steps):
-                cycle_t = min(
-                    1.0,
-                    (self.relora_steps - per_relora_progress) / self.anneal_steps,
-                )
-            else:
-                cycle_t = 1
-            scale = cycle_t * (1 - self.min_lr_scale) + self.min_lr_scale
-
-        if isinstance(original, Sequence):
-            return [lr * scale for lr in original]
-        return original * scale
+    def get_lr(self) -> float | Sequence[float]:
+        return _scale_lr_with_restarts(
+            inner_schedule=self.inner_schedule,
+            last_epoch=self.last_epoch,
+            restart_steps=self.relora_steps,
+            warmup_steps=self.warmup_steps,
+            anneal_steps=self.anneal_steps,
+            min_lr_scale=self.min_lr_scale,
+            first_restart_step=self.relora_steps - self.warmup_steps,
+        )
 
 
 def sharded_paths(path: str, module_names: List[str]) -> Dict[str, str]:
