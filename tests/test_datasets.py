@@ -411,10 +411,17 @@ class TestDatasetPreparation:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_ds_path = Path(tmp_dir) / "mhenrichsen/alpaca_2k_test"
             tmp_ds_path.mkdir(parents=True, exist_ok=True)
+            # Don't pass `local_dir` here: while offline, huggingface_hub only falls
+            # back to the cached snapshot when `local_dir` is None (it returns
+            # `local_dir` itself only if that folder is already populated, which an
+            # empty temp dir never is), so asking for a `local_dir` download here can
+            # never be resolved. The session fixture in tests/conftest.py has already
+            # populated the hub cache with this dataset, so the offline lookup resolves
+            # to the cached snapshot, which is then copied into the temp folder to
+            # emulate a dataset downloaded to a local folder.
             snapshot_path = snapshot_download(
                 repo_id="mhenrichsen/alpaca_2k_test",
                 repo_type="dataset",
-                local_dir=tmp_ds_path,
             )
             shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)
 
