@@ -6,17 +6,17 @@ import torch
 from packaging import version
 
 torch_version = str(torch.__version__).split("+", maxsplit=1)[0]
-if version.parse(torch_version) < version.parse("2.6.0"):
-    # no-op - config validation should handle erroring out. this guards a `torch.int4` import being
-    # unavailable in torch < 2.6
-    class TorchIntDType(Enum):
-        """Dummy class for import guarding"""
 
-else:
 
-    class TorchIntDType(Enum):
-        """Torch integer data types"""
+class TorchIntDType(Enum):
+    """Torch integer data types"""
 
+    # no-op on torch < 2.6 - config validation should handle erroring out. this
+    # guards a `torch.int4` import being unavailable there. keeping the version check
+    # inside the single class definition (instead of redefining the class in both
+    # branches of an if/else) keeps mypy from treating this as a duplicate definition
+    # and losing the member types.
+    if version.parse(torch_version) >= version.parse("2.6.0"):
         uint1 = torch.uint1  # pylint: disable=invalid-name
         uint2 = torch.uint2  # pylint: disable=invalid-name
         uint3 = torch.uint3  # pylint: disable=invalid-name
