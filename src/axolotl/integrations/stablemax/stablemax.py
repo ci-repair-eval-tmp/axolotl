@@ -1,3 +1,7 @@
+"""
+StableMax cross-entropy loss implementation.
+"""
+
 import torch
 import torch.nn.functional as F
 
@@ -13,7 +17,7 @@ def stablemax_fn(x):
 
 
 def stablemax_cross_entropy(
-    input,
+    input,  # pylint: disable=redefined-builtin
     target,
     weight=None,
     ignore_index=-100,
@@ -21,7 +25,7 @@ def stablemax_cross_entropy(
     reduce=None,
     reduction="mean",
     label_smoothing=0.0,
-):
+):  # pylint: disable=unused-argument
     """
     Cross-entropy loss using StableMax instead of softmax.
     Args:
@@ -92,11 +96,10 @@ def stablemax_cross_entropy(
             full_loss[valid_mask] = loss
             return full_loss
         return loss
-    elif reduction == "mean":
+    if reduction == "mean":
         return (
             loss.mean() if loss.numel() > 0 else torch.tensor(0.0, device=input.device)
         )
-    elif reduction == "sum":
+    if reduction == "sum":
         return loss.sum()
-    else:
-        raise ValueError(f"Invalid reduction mode: {reduction}")
+    raise ValueError(f"Invalid reduction mode: {reduction}")
