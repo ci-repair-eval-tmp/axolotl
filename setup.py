@@ -66,7 +66,12 @@ def parse_requirements(extras_require_map):
 
             if (major, minor) >= (2, 7):
                 _install_requires.pop(_install_requires.index(xformers_version))
-                if patch == 0:
+                if (major, minor) >= (2, 8):
+                    # xformers wheels are built against one exact torch release.
+                    # Let pip choose the matching build for newer torch versions
+                    # instead of pinning a wheel built for an older torch.
+                    _install_requires.append("xformers>=0.0.32")
+                elif patch == 0:
                     _install_requires.append("xformers==0.0.30")
                 else:
                     _install_requires.append("xformers==0.0.31.post1")
