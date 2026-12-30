@@ -108,6 +108,50 @@ def fixture_toolcalling_dataset():
     )
 
 
+@pytest.fixture(name="multiples_tool")
+def fixture_multiples_tool():
+    return {
+        "type": "function",
+        "function": {
+            "name": "multiples",
+            "description": "Generates a list of all the multiples of a number that are less than a given limit.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "description": "The number to find multiples of.",
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "The upper limit for the multiples.",
+                    },
+                },
+                "required": ["number", "limit"],
+            },
+        },
+    }
+
+
+@pytest.fixture(name="make_multiples_tool_call")
+def fixture_make_multiples_tool_call():
+    def _make_multiples_tool_call(number, limit, tool_call_id=None):
+        tool_call = {}
+        if tool_call_id is not None:
+            tool_call["id"] = tool_call_id
+        tool_call["type"] = "function"
+        tool_call["function"] = {
+            "name": "multiples",
+            "arguments": {
+                "number": number,
+                "limit": limit,
+            },
+        }
+        return tool_call
+
+    return _make_multiples_tool_call
+
+
 @pytest.fixture(name="llama3_tokenizer", scope="session", autouse=True)
 @enable_hf_offline
 def fixture_llama3_tokenizer(

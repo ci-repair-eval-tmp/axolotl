@@ -7,7 +7,11 @@ if TYPE_CHECKING:
     from axolotl.utils.mistral_tokenizer import HFMistralTokenizer
 
 
-def test_magistral_chat_template(magistral_tokenizer: "HFMistralTokenizer"):
+def test_magistral_chat_template(
+    magistral_tokenizer: "HFMistralTokenizer",
+    multiples_tool,
+    make_multiples_tool_call,
+):
     from axolotl.prompt_strategies.chat_template import MistralPrompter, MistralStrategy
 
     # check bos, eos, pad, unk are accessible properties
@@ -158,29 +162,7 @@ def test_magistral_chat_template(magistral_tokenizer: "HFMistralTokenizer"):
     # test chat template with tools
     res = strategy.tokenize_prompt(
         {
-            "tools": [
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "multiples",
-                        "description": "Generates a list of all the multiples of a number that are less than a given limit.",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "number": {
-                                    "type": "integer",
-                                    "description": "The number to find multiples of.",
-                                },
-                                "limit": {
-                                    "type": "integer",
-                                    "description": "The upper limit for the multiples.",
-                                },
-                            },
-                            "required": ["number", "limit"],
-                        },
-                    },
-                },
-            ],
+            "tools": [multiples_tool],
             "messages": [
                 {
                     "role": "user",
@@ -188,19 +170,7 @@ def test_magistral_chat_template(magistral_tokenizer: "HFMistralTokenizer"):
                 },
                 {
                     "role": "assistant",
-                    "tool_calls": [
-                        {
-                            "id": "call12345",
-                            "type": "function",
-                            "function": {
-                                "name": "multiples",
-                                "arguments": {
-                                    "number": 16,
-                                    "limit": 2,
-                                },
-                            },
-                        }
-                    ],
+                    "tool_calls": [make_multiples_tool_call(16, 2, "call12345")],
                 },
                 {
                     "role": "tool",
