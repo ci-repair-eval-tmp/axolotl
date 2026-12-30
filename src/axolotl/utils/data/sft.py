@@ -272,14 +272,8 @@ def _load_tokenized_prepared_datasets(
         cfg, cfg_datasets, tokenizer.name_or_path
     )
 
-    # Try loading from hub if push_dataset_to_hub is configured
-    dataset = None
-    if cfg.push_dataset_to_hub:
-        dataset = _try_load_from_hub(cfg, dataset_hash, split)
-
-    # If not found on hub, try loading from disk
-    if dataset is None:
-        dataset = load_preprocessed_dataset(cfg, dataset_hash)
+    # Try loading from hub or disk before falling back to raw datasets
+    dataset = _load_preprocessed_dataset_from_hub_or_disk(cfg, dataset_hash, split)
 
     # If not found on disk or skipping prepared dataset, load and process raw datasets
     prompters: list[Prompter | None] = []
@@ -294,6 +288,18 @@ def _load_tokenized_prepared_datasets(
         )
 
     return dataset, prompters
+
+
+def _load_preprocessed_dataset_from_hub_or_disk(
+    cfg: DictDefault, dataset_hash: str, split: str
+) -> Dataset | None:
+    """Load a preprocessed dataset from the Hub or local disk, if available."""
+    dataset = None
+    if cfg.push_dataset_to_hub:
+        dataset = _try_load_from_hub(cfg, dataset_hash, split)
+    if dataset is None:
+        dataset = load_preprocessed_dataset(cfg, dataset_hash)
+    return dataset
 
 
 def _try_load_from_hub(
