@@ -64,7 +64,14 @@ def parse_requirements(extras_require_map):
             else:
                 raise ValueError("Invalid version format")
 
-            if (major, minor) >= (2, 7):
+            if (major, minor) >= (2, 8):
+                # xformers publishes wheels pinned to a specific torch release.
+                # For torch versions newer than the pins below, keep the range
+                # from requirements.txt so pip can resolve a matching xformers
+                # build instead of forcing an xformers that requires an older
+                # torch (e.g. xformers==0.0.30 requires torch==2.7.0).
+                pass
+            elif (major, minor) >= (2, 7):
                 _install_requires.pop(_install_requires.index(xformers_version))
                 if patch == 0:
                     _install_requires.append("xformers==0.0.30")
