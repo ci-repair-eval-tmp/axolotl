@@ -7,7 +7,11 @@ if TYPE_CHECKING:
     from axolotl.utils.mistral_tokenizer import HFMistralTokenizer
 
 
-def test_magistral_chat_template(magistral_tokenizer: "HFMistralTokenizer"):
+def test_magistral_chat_template(
+    magistral_tokenizer: "HFMistralTokenizer",
+    multiples_tool,
+    build_multiples_tool_call,
+):
     from axolotl.prompt_strategies.chat_template import MistralPrompter, MistralStrategy
 
     # check bos, eos, pad, unk are accessible properties
@@ -29,8 +33,8 @@ def test_magistral_chat_template(magistral_tokenizer: "HFMistralTokenizer"):
         ),
         tokenizer=magistral_tokenizer,
         train_on_inputs=False,
-        train_on_eos="turn",
         sequence_len=512,
+        train_on_eos="turn",
         roles_to_train=["assistant"],
     )
 
@@ -158,50 +162,13 @@ def test_magistral_chat_template(magistral_tokenizer: "HFMistralTokenizer"):
     # test chat template with tools
     res = strategy.tokenize_prompt(
         {
-            "tools": [
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "multiples",
-                        "description": "Generates a list of all the multiples of a number that are less than a given limit.",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "number": {
-                                    "type": "integer",
-                                    "description": "The number to find multiples of.",
-                                },
-                                "limit": {
-                                    "type": "integer",
-                                    "description": "The upper limit for the multiples.",
-                                },
-                            },
-                            "required": ["number", "limit"],
-                        },
-                    },
-                },
-            ],
+            "tools": [multiples_tool],
             "messages": [
                 {
                     "role": "user",
                     "content": "Hey, can you give me a breakdown of how to throw an awesome themed party? Like, what themes work best, and how can I set everything up to really wow my guests? I want some ideas on decorations, food, and activities that will make the party unforgettable!",
                 },
-                {
-                    "role": "assistant",
-                    "tool_calls": [
-                        {
-                            "id": "call12345",
-                            "type": "function",
-                            "function": {
-                                "name": "multiples",
-                                "arguments": {
-                                    "number": 16,
-                                    "limit": 2,
-                                },
-                            },
-                        }
-                    ],
-                },
+                build_multiples_tool_call(16, 2, call_id="call12345"),
                 {
                     "role": "tool",
                     "tool_call_id": "call12345",
