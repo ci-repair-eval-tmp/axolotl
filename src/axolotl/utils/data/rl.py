@@ -299,16 +299,16 @@ def _load_or_create_dataset_split(
         cfg, datasets_config, tokenizer.name_or_path
     )
 
-    # Try loading from hub if push_dataset_to_hub is configured
-    dataset = None
-    if cfg.push_dataset_to_hub:
-        dataset = _try_load_from_hub(cfg, dataset_hash, split)
+    # Load a cached copy from the hub when configured
+    dataset = (
+        _try_load_from_hub(cfg, dataset_hash, split)
+        if cfg.push_dataset_to_hub
+        else None
+    )
 
-    # Attempt to load preprocessed dataset
+    # Fall back to a preprocessed dataset on disk, then to raw loading
     if dataset is None:
         dataset = load_preprocessed_dataset(cfg, dataset_hash)
-
-    # Otherwise, load it
     if dataset is None:
         dataset = _load_split(cfg, split=split)
 
