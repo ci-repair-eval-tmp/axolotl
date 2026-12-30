@@ -1,3 +1,5 @@
+"""StableMax loss implementation."""
+
 import torch
 import torch.nn.functional as F
 
@@ -12,8 +14,22 @@ def stablemax_fn(x):
     return s / s.sum(dim=-1, keepdim=True)
 
 
+def _get_legacy_reduction(size_average, reduce):
+    """Resolve deprecated size_average/reduce flags to a reduction string."""
+    if size_average is None:
+        size_average = True
+    if reduce is None:
+        reduce = True
+
+    if size_average and reduce:
+        return "mean"
+    if reduce:
+        return "sum"
+    return "none"
+
+
 def stablemax_cross_entropy(
-    input,
+    input,  # pylint: disable=redefined-builtin
     target,
     weight=None,
     ignore_index=-100,
@@ -36,6 +52,9 @@ def stablemax_cross_entropy(
     Returns:
         loss: scalar or tensor depending on reduction
     """
+    if size_average is not None or reduce is not None:
+        reduction = _get_legacy_reduction(size_average, reduce)
+
     probs = stablemax_fn(input)
     log_probs = torch.log(probs + 1e-12)
 
@@ -92,11 +111,10 @@ def stablemax_cross_entropy(
             full_loss[valid_mask] = loss
             return full_loss
         return loss
-    elif reduction == "mean":
+    if reduction == "mean":
         return (
             loss.mean() if loss.numel() > 0 else torch.tensor(0.0, device=input.device)
         )
-    elif reduction == "sum":
+    if reduction == "sum":
         return loss.sum()
-    else:
-        raise ValueError(f"Invalid reduction mode: {reduction}")
+    raise ValueError(f"Invalid reduction mode: {reduction}")
