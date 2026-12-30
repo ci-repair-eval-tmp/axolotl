@@ -156,6 +156,7 @@ def test_magistral_chat_template(magistral_tokenizer: "HFMistralTokenizer"):
     ]
 
     # test chat template with tools
+    # pylint: disable=duplicate-code
     res = strategy.tokenize_prompt(
         {
             "tools": [
