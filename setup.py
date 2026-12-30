@@ -64,7 +64,13 @@ def parse_requirements(extras_require_map):
             else:
                 raise ValueError("Invalid version format")
 
-            if (major, minor) >= (2, 7):
+            if (major, minor) >= (2, 8):
+                _install_requires.pop(_install_requires.index(xformers_version))
+                # xformers publishes each release pinned to an exact torch
+                # version, so leave the upper bound open and let the resolver
+                # select the xformers build that matches the installed torch.
+                _install_requires.append("xformers>=0.0.31")
+            elif (major, minor) >= (2, 7):
                 _install_requires.pop(_install_requires.index(xformers_version))
                 if patch == 0:
                     _install_requires.append("xformers==0.0.30")
