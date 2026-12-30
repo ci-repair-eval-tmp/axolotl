@@ -7,12 +7,30 @@ Uses source code structure to automatically group fields.
 import ast
 import inspect
 import textwrap
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, TypedDict
 
 import yaml
 from pydantic import BaseModel
 
 from axolotl.utils.schemas.config import AxolotlInputConfig
+
+
+@dataclass
+class FieldAssignment:
+    """Source location of a model field assignment."""
+
+    name: str
+    lineno: int
+    end_lineno: int
+
+
+class FieldGroup(TypedDict):
+    """A group of related configuration fields."""
+
+    title: str
+    fields: list[str]
+    description: str | None
 
 
 class QuartoGenerator:
@@ -56,64 +74,57 @@ class QuartoGenerator:
                     return ast.unparse(node.annotation)
 
         return "unknown"
-        """Format field type information in a readable way."""
-        # Handle fallback case where we only have basic info
-        if field_info.get("type") == "unknown":
-            return "unknown"
 
-        if "anyOf" in field_info:
-            types = []
-            is_optional = False
+    def _is_new_group(
+        self,
+        field_assignments: list[FieldAssignment],
+        source_lines: list[str],
+        index: int,
+    ) -> bool:
+        """Determine whether the field at index starts a new group."""
+        if index == 0:
+            return True
 
-            for option in field_info["anyOf"]:
-                if option.get("type") == "null":
-                    is_optional = True
-                elif option.get("type"):
-                    types.append(option["type"])
-                elif "$ref" in option:
-                    ref_name = option["$ref"].split("/")[-1]
-                    types.append(ref_name)
+        prev_end_line = field_assignments[index - 1].end_lineno
+        current_line = field_assignments[index].lineno
+        lines_between = source_lines[prev_end_line : current_line - 1]
+        has_blank_line = any(line.strip() == "" for line in lines_between)
+        has_comment = any(line.strip().startswith("#") for line in lines_between)
+        return has_blank_line or has_comment or (current_line - prev_end_line > 3)
 
-            type_str = " | ".join(types) if types else "unknown"
-            return f"{type_str} | None" if is_optional else type_str
-
-        field_type = field_info.get("type", "unknown")
-
-        if field_type == "array":
-            items = field_info.get("items", {})
-            if items.get("type"):
-                item_type = items["type"]
-            elif "$ref" in items:
-                item_type = items["$ref"].split("/")[-1]
-            else:
-                item_type = "unknown"
-            return f"list[{item_type}]"
-
-        if field_type == "object":
-            return "dict"
-
-        return field_type
+    def _extract_group_title(
+        self, source_lines: list[str], current_line: int
+    ) -> tuple[str | None, str | None]:
+        """Find a section comment that can serve as the group title."""
+        start_check = max(0, current_line - 5)
+        for line_idx in range(start_check, current_line - 1):
+            if line_idx >= len(source_lines):
+                continue
+            line = source_lines[line_idx].strip()
+            if not line.startswith("#") or line.startswith("# "):
+                continue
+            comment_text = line.lstrip("#").strip()
+            if comment_text and not comment_text.lower().startswith(
+                ("todo", "fixme", "note")
+            ):
+                return comment_text.title(), comment_text
+        return None, None
 
     def _extract_field_groups_from_source(
         self, model_class: type[BaseModel]
-    ) -> list[dict]:
+    ) -> list[FieldGroup]:
         """Extract field groups from source code based on blank lines and comments."""
+        default_group: FieldGroup = {
+            "title": "Configuration Options",
+            "fields": list(model_class.model_fields.keys()),
+            "description": None,
+        }
         try:
             source = inspect.getsource(model_class)
             tree = ast.parse(source)
         except (OSError, TypeError):
             # Fallback if we can't get source code
-            return [
-                {
-                    "title": "Configuration Options",
-                    "fields": list(model_class.model_fields.keys()),
-                }
-            ]
-
-        groups = []
-        current_group_fields = []
-        current_group_title = None
-        current_group_comment = None
+            return [default_group]
 
         # Find the class definition
         class_node = None
@@ -123,64 +134,39 @@ class QuartoGenerator:
                 break
 
         if not class_node:
-            return [
-                {
-                    "title": "Configuration Options",
-                    "fields": list(model_class.model_fields.keys()),
-                }
-            ]
+            return [default_group]
 
         # Parse the source lines to detect groupings
         source_lines = source.split("\n")
 
         # Find assignments that correspond to model fields
-        field_assignments = []
+        field_assignments: list[FieldAssignment] = []
         for node in class_node.body:
             if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
                 field_name = node.target.id
                 if field_name in model_class.model_fields:
                     field_assignments.append(
-                        {
-                            "name": field_name,
-                            "lineno": node.lineno,
-                            "end_lineno": getattr(node, "end_lineno", node.lineno),
-                        }
+                        FieldAssignment(
+                            name=field_name,
+                            lineno=node.lineno,
+                            end_lineno=node.end_lineno or node.lineno,
+                        )
                     )
 
         if not field_assignments:
-            return [
-                {
-                    "title": "Configuration Options",
-                    "fields": list(model_class.model_fields.keys()),
-                }
-            ]
+            return [default_group]
 
         # Sort by line number
-        field_assignments.sort(key=lambda x: x["lineno"])
+        field_assignments.sort(key=lambda assignment: assignment.lineno)
+
+        groups: list[FieldGroup] = []
+        current_group_fields: list[str] = []
+        current_group_title: str | None = None
+        current_group_comment: str | None = None
 
         # Group fields based on blank lines and comments
-        for i, field_info in enumerate(field_assignments):
-            field_name = field_info["name"]
-            current_line = field_info["lineno"]
-
-            # Check if this starts a new group (blank line before or significant gap)
-            is_new_group = False
-
-            if i == 0:
-                is_new_group = True
-            else:
-                prev_end_line = field_assignments[i - 1]["end_lineno"]
-
-                # Check for blank lines or comments between fields
-                lines_between = source_lines[prev_end_line : current_line - 1]
-                has_blank_line = any(line.strip() == "" for line in lines_between)
-                has_comment = any(
-                    line.strip().startswith("#") for line in lines_between
-                )
-
-                # Start new group if there's a blank line or comment, or significant gap
-                if has_blank_line or has_comment or (current_line - prev_end_line > 3):
-                    is_new_group = True
+        for i, assignment in enumerate(field_assignments):
+            is_new_group = self._is_new_group(field_assignments, source_lines, i)
 
             if is_new_group and current_group_fields:
                 # Save the previous group
@@ -196,25 +182,12 @@ class QuartoGenerator:
                 current_group_title = None
                 current_group_comment = None
 
-            # Look for a comment that might serve as a group title
             if is_new_group:
-                # Check lines before this field for comments
-                start_check = max(0, current_line - 5)
-                for line_idx in range(start_check, current_line - 1):
-                    if line_idx < len(source_lines):
-                        line = source_lines[line_idx].strip()
-                        if line.startswith("#") and not line.startswith("# "):
-                            # This might be a section comment
-                            comment_text = line.lstrip("#").strip()
-                            if len(
-                                comment_text
-                            ) > 0 and not comment_text.lower().startswith(
-                                ("todo", "fixme", "note")
-                            ):
-                                current_group_title = comment_text.title()
-                                current_group_comment = comment_text
+                current_group_title, current_group_comment = self._extract_group_title(
+                    source_lines, assignment.lineno
+                )
 
-            current_group_fields.append(field_name)
+            current_group_fields.append(assignment.name)
 
         # Add the final group
         if current_group_fields:
@@ -229,12 +202,7 @@ class QuartoGenerator:
 
         # If no groups were created, create a default one
         if not groups:
-            groups.append(
-                {
-                    "title": "Configuration Options",
-                    "fields": list(model_class.model_fields.keys()),
-                }
-            )
+            groups.append(default_group)
 
         return groups
 
@@ -286,31 +254,31 @@ class QuartoGenerator:
             title = f"{model_class.__name__} Reference"
 
         # Try to get JSON schema, with fallback for serialization issues
+        properties: dict[str, Any] = {}
+        required: list[str] = []
         try:
             schema = model_class.model_json_schema()
             properties = schema.get("properties", {})
             required = schema.get("required", [])
-        except Exception as e:
+        except (TypeError, ValueError) as exc:
             print(
-                f"Warning: Could not generate JSON schema ({e}). Using model fields instead."
+                f"Warning: Could not generate JSON schema ({exc}). Using model fields instead."
             )
             # Fallback: use model fields directly
-            properties = {}
-            required = []
             for field_name, field_info in model_class.model_fields.items():
                 # Extract description from json_schema_extra or field info
                 description = ""
-                if (
-                    hasattr(field_info, "json_schema_extra")
-                    and field_info.json_schema_extra
-                ):
-                    description = field_info.json_schema_extra.get("description", "")
-                elif hasattr(field_info, "description") and field_info.description:
+                json_schema_extra = field_info.json_schema_extra
+                if isinstance(json_schema_extra, dict) and json_schema_extra:
+                    extra_description = json_schema_extra.get("description", "")
+                    if isinstance(extra_description, str):
+                        description = extra_description
+                elif field_info.description:
                     description = field_info.description
 
                 # Get default value
-                default_val = None
-                if hasattr(field_info, "default") and field_info.default is not None:
+                default_val: Any = None
+                if field_info.default is not None:
                     # Handle special Pydantic default markers
                     if str(field_info.default) != "PydanticUndefined":
                         default_val = field_info.default
