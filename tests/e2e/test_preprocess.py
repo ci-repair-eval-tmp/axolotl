@@ -8,6 +8,7 @@ from accelerate.test_utils import execute_subprocess_async
 from axolotl.utils.dict import DictDefault
 
 AXOLOTL_ROOT = Path(__file__).parent.parent.parent
+ALPACA_DATASET = {"path": "tatsu-lab/alpaca", "type": "alpaca", "split": "train[:10%]"}
 
 
 class TestPreprocess:
@@ -20,16 +21,10 @@ class TestPreprocess:
                 "base_model": "Qwen/Qwen2.5-0.5B",
                 "sequence_len": 2048,
                 "val_set_size": 0.01,
-                "datasets": [
-                    {
-                        "path": "tatsu-lab/alpaca",
-                        "type": "alpaca",
-                        "split": "train[:10%]",
-                    },
-                ],
+                "datasets": [ALPACA_DATASET],
                 "num_epochs": 1,
-                "micro_batch_size": 2,
                 "gradient_accumulation_steps": 1,
+                "micro_batch_size": 2,
                 "output_dir": temp_dir,
                 "learning_rate": 0.00001,
                 "optimizer": "adamw_torch_fused",
@@ -42,16 +37,12 @@ class TestPreprocess:
         )
 
         # write cfg to yaml file
-        Path(temp_dir).mkdir(parents=True, exist_ok=True)
-        with open(Path(temp_dir) / "config.yaml", "w", encoding="utf-8") as fout:
-            fout.write(yaml.dump(cfg.to_dict(), Dumper=yaml.Dumper))
-
-        execute_subprocess_async(
-            [
-                "axolotl",
-                "preprocess",
-                str(Path(temp_dir) / "config.yaml"),
-            ]
+        config_path = Path(temp_dir) / "config.yaml"
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        config_path.write_text(
+            yaml.dump(cfg.to_dict(), Dumper=yaml.Dumper), encoding="utf-8"
         )
+
+        execute_subprocess_async(["axolotl", "preprocess", str(config_path)])
 
         assert (Path(temp_dir) / "last_run_prepared").exists()
