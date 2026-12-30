@@ -11,6 +11,8 @@ from typing import Any
 
 import yaml
 from pydantic import BaseModel
+from pydantic.errors import PydanticInvalidForJsonSchema, PydanticSchemaGenerationError
+from pydantic_core import PydanticSerializationError
 
 from axolotl.utils.schemas.config import AxolotlInputConfig
 
@@ -56,6 +58,8 @@ class QuartoGenerator:
                     return ast.unparse(node.annotation)
 
         return "unknown"
+
+    def _format_type(self, field_info: dict[str, Any]) -> str:
         """Format field type information in a readable way."""
         # Handle fallback case where we only have basic info
         if field_info.get("type") == "unknown":
@@ -110,10 +114,10 @@ class QuartoGenerator:
                 }
             ]
 
-        groups = []
-        current_group_fields = []
-        current_group_title = None
-        current_group_comment = None
+        groups: list[dict[str, Any]] = []
+        current_group_fields: list[str] = []
+        current_group_title: str | None = None
+        current_group_comment: str | None = None
 
         # Find the class definition
         class_node = None
@@ -134,7 +138,7 @@ class QuartoGenerator:
         source_lines = source.split("\n")
 
         # Find assignments that correspond to model fields
-        field_assignments = []
+        field_assignments: list[dict[str, Any]] = []
         for node in class_node.body:
             if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
                 field_name = node.target.id
@@ -200,19 +204,21 @@ class QuartoGenerator:
             if is_new_group:
                 # Check lines before this field for comments
                 start_check = max(0, current_line - 5)
-                for line_idx in range(start_check, current_line - 1):
-                    if line_idx < len(source_lines):
-                        line = source_lines[line_idx].strip()
-                        if line.startswith("#") and not line.startswith("# "):
-                            # This might be a section comment
-                            comment_text = line.lstrip("#").strip()
-                            if len(
-                                comment_text
-                            ) > 0 and not comment_text.lower().startswith(
-                                ("todo", "fixme", "note")
-                            ):
-                                current_group_title = comment_text.title()
-                                current_group_comment = comment_text
+                comments = [
+                    line.strip().lstrip("#").strip()
+                    for line in source_lines[start_check : current_line - 1]
+                    if line.strip().startswith("#")
+                    and not line.strip().startswith("# ")
+                ]
+                comments = [
+                    comment_text
+                    for comment_text in comments
+                    if comment_text
+                    and not comment_text.lower().startswith(("todo", "fixme", "note"))
+                ]
+                if comments:
+                    current_group_title = comments[-1].title()
+                    current_group_comment = comments[-1]
 
             current_group_fields.append(field_name)
 
@@ -290,7 +296,11 @@ class QuartoGenerator:
             schema = model_class.model_json_schema()
             properties = schema.get("properties", {})
             required = schema.get("required", [])
-        except Exception as e:
+        except (
+            PydanticInvalidForJsonSchema,
+            PydanticSchemaGenerationError,
+            PydanticSerializationError,
+        ) as e:
             print(
                 f"Warning: Could not generate JSON schema ({e}). Using model fields instead."
             )
@@ -299,14 +309,12 @@ class QuartoGenerator:
             required = []
             for field_name, field_info in model_class.model_fields.items():
                 # Extract description from json_schema_extra or field info
-                description = ""
-                if (
-                    hasattr(field_info, "json_schema_extra")
-                    and field_info.json_schema_extra
-                ):
-                    description = field_info.json_schema_extra.get("description", "")
-                elif hasattr(field_info, "description") and field_info.description:
-                    description = field_info.description
+                description = field_info.description or ""
+                json_schema_extra = field_info.json_schema_extra
+                if isinstance(json_schema_extra, dict):
+                    extra_description = json_schema_extra.get("description")
+                    if isinstance(extra_description, str):
+                        description = extra_description
 
                 # Get default value
                 default_val = None
@@ -354,6 +362,8 @@ class QuartoGenerator:
 
                 field_info = properties[field_name]
                 field_type = self._extract_type_from_source(model_class, field_name)
+                if field_type == "unknown":
+                    field_type = self._format_type(field_info)
                 is_required = field_name in required
 
                 description = field_info.get("description", "")
