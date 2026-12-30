@@ -6,17 +6,14 @@ import torch
 from packaging import version
 
 torch_version = str(torch.__version__).split("+", maxsplit=1)[0]
-if version.parse(torch_version) < version.parse("2.6.0"):
-    # no-op - config validation should handle erroring out. this guards a `torch.int4` import being
-    # unavailable in torch < 2.6
-    class TorchIntDType(Enum):
-        """Dummy class for import guarding"""
 
-else:
 
-    class TorchIntDType(Enum):
-        """Torch integer data types"""
+class TorchIntDType(Enum):
+    """Torch integer data types"""
 
+    # The uint* and int4 dtypes are unavailable in torch < 2.6. Keep the enum
+    # importable there so config validation can report the version requirement.
+    if version.parse(torch_version) >= version.parse("2.6.0"):
         uint1 = torch.uint1  # pylint: disable=invalid-name
         uint2 = torch.uint2  # pylint: disable=invalid-name
         uint3 = torch.uint3  # pylint: disable=invalid-name
@@ -25,7 +22,8 @@ else:
         uint6 = torch.uint6  # pylint: disable=invalid-name
         uint7 = torch.uint7  # pylint: disable=invalid-name
         int4 = torch.int4  # pylint: disable=invalid-name
-        int8 = torch.int8  # pylint: disable=invalid-name
+
+    int8 = torch.int8  # pylint: disable=invalid-name
 
 
 class RLType(str, Enum):
