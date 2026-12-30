@@ -1,12 +1,13 @@
 """Enums for Axolotl input config"""
 
 from enum import Enum
+from typing import TYPE_CHECKING
 
 import torch
 from packaging import version
 
 torch_version = str(torch.__version__).split("+", maxsplit=1)[0]
-if version.parse(torch_version) < version.parse("2.6.0"):
+if not TYPE_CHECKING and version.parse(torch_version) < version.parse("2.6.0"):
     # no-op - config validation should handle erroring out. this guards a `torch.int4` import being
     # unavailable in torch < 2.6
     class TorchIntDType(Enum):
