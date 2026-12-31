@@ -65,11 +65,15 @@ def parse_requirements(extras_require_map):
                 raise ValueError("Invalid version format")
 
             if (major, minor) >= (2, 7):
-                _install_requires.pop(_install_requires.index(xformers_version))
-                if patch == 0:
-                    _install_requires.append("xformers==0.0.30")
-                else:
-                    _install_requires.append("xformers==0.0.31.post1")
+                if (major, minor) == (2, 7):
+                    _install_requires.pop(_install_requires.index(xformers_version))
+                    version_spec = (
+                        "xformers==0.0.30" if patch == 0 else "xformers==0.0.31.post1"
+                    )
+                    _install_requires.append(version_spec)
+                # for newer torch releases, xformers wheels are built against a
+                # specific torch version, so keep the range from requirements.txt
+                # and let the resolver select the matching build
                 extras_require_map["vllm"] = ["vllm>=0.9.0"]
             elif (major, minor) >= (2, 6):
                 _install_requires.pop(_install_requires.index(xformers_version))
