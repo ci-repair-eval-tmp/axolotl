@@ -16,6 +16,17 @@ from tbparse import SummaryReader
 from axolotl.utils.dict import DictDefault
 
 
+def alpaca_dataset_config(split: str = "train[:10%]"):
+    """dataset config shared by e2e tests using the alpaca sample"""
+    return [
+        {
+            "path": "tatsu-lab/alpaca",
+            "type": "alpaca",
+            "split": split,
+        },
+    ]
+
+
 def with_temp_dir(test_func):
     @wraps(test_func)
     def wrapper(*args, **kwargs):
