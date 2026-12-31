@@ -2,10 +2,9 @@
 
 from pathlib import Path
 
-import yaml
-from accelerate.test_utils import execute_subprocess_async
-
 from axolotl.utils.dict import DictDefault
+
+from .utils import alpaca_dataset, run_with_config
 
 AXOLOTL_ROOT = Path(__file__).parent.parent.parent
 
@@ -20,13 +19,7 @@ class TestPreprocess:
                 "base_model": "Qwen/Qwen2.5-0.5B",
                 "sequence_len": 2048,
                 "val_set_size": 0.01,
-                "datasets": [
-                    {
-                        "path": "tatsu-lab/alpaca",
-                        "type": "alpaca",
-                        "split": "train[:10%]",
-                    },
-                ],
+                "datasets": [alpaca_dataset()],
                 "num_epochs": 1,
                 "micro_batch_size": 2,
                 "gradient_accumulation_steps": 1,
@@ -41,17 +34,6 @@ class TestPreprocess:
             }
         )
 
-        # write cfg to yaml file
-        Path(temp_dir).mkdir(parents=True, exist_ok=True)
-        with open(Path(temp_dir) / "config.yaml", "w", encoding="utf-8") as fout:
-            fout.write(yaml.dump(cfg.to_dict(), Dumper=yaml.Dumper))
-
-        execute_subprocess_async(
-            [
-                "axolotl",
-                "preprocess",
-                str(Path(temp_dir) / "config.yaml"),
-            ]
-        )
+        run_with_config(temp_dir, cfg, ["axolotl", "preprocess"])
 
         assert (Path(temp_dir) / "last_run_prepared").exists()

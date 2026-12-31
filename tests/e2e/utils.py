@@ -10,10 +10,34 @@ from functools import wraps
 from pathlib import Path
 
 import torch
+import yaml
+from accelerate.test_utils import execute_subprocess_async
 from packaging import version
 from tbparse import SummaryReader
 
 from axolotl.utils.dict import DictDefault
+
+
+def alpaca_dataset(split: str = "train[:10%]") -> dict:
+    """
+    Returns a tatsu-lab/alpaca dataset entry for e2e test configs.
+    """
+    return {
+        "path": "tatsu-lab/alpaca",
+        "type": "alpaca",
+        "split": split,
+    }
+
+
+def run_with_config(temp_dir: str, cfg: DictDefault, command: list[str]) -> None:
+    """
+    Write the config to a yaml file and run the given axolotl command with it.
+    """
+    Path(temp_dir).mkdir(parents=True, exist_ok=True)
+    config_path = Path(temp_dir) / "config.yaml"
+    with open(config_path, "w", encoding="utf-8") as fout:
+        fout.write(yaml.dump(cfg.to_dict(), Dumper=yaml.Dumper))
+    execute_subprocess_async([*command, str(config_path)])
 
 
 def with_temp_dir(test_func):
