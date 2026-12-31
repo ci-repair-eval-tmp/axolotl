@@ -405,18 +405,17 @@ class TestDatasetPreparation:
                 shutil.rmtree(tmp_ds_path)
 
     @enable_hf_offline
-    def test_loading_local_dataset_folder(self, tokenizer):
+    def test_loading_local_dataset_folder(
+        self, tokenizer, dataset_mhenrichsen_alpaca_2k_test
+    ):
         """Verify that a dataset downloaded to a local folder can be loaded"""
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_ds_path = Path(tmp_dir) / "mhenrichsen/alpaca_2k_test"
             tmp_ds_path.mkdir(parents=True, exist_ok=True)
-            snapshot_path = snapshot_download(
-                repo_id="mhenrichsen/alpaca_2k_test",
-                repo_type="dataset",
-                local_dir=tmp_ds_path,
+            dataset_mhenrichsen_alpaca_2k_test.to_parquet(
+                tmp_ds_path / "alpaca_2000.parquet"
             )
-            shutil.copytree(snapshot_path, tmp_ds_path, dirs_exist_ok=True)
 
             prepared_path = Path(tmp_dir) / "prepared"
             cfg = DictDefault(
