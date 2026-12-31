@@ -66,7 +66,13 @@ def parse_requirements(extras_require_map):
 
             if (major, minor) >= (2, 7):
                 _install_requires.pop(_install_requires.index(xformers_version))
-                if patch == 0:
+                if (major, minor) >= (2, 9):
+                    _install_requires.append("xformers==0.0.33")
+                    extras_require_map["vllm"] = ["vllm>=0.10.0"]
+                elif (major, minor) >= (2, 8):
+                    _install_requires.append("xformers==0.0.32")
+                    extras_require_map["vllm"] = ["vllm>=0.10.0"]
+                elif patch == 0:
                     _install_requires.append("xformers==0.0.30")
                     # vllm 0.9.x is incompatible with latest transformers
                     extras_require_map.pop("vllm")
