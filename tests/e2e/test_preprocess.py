@@ -8,6 +8,11 @@ from accelerate.test_utils import execute_subprocess_async
 from axolotl.utils.dict import DictDefault
 
 AXOLOTL_ROOT = Path(__file__).parent.parent.parent
+ALPACA_DATASET = {
+    "path": "tatsu-lab/alpaca",
+    "type": "alpaca",
+    "split": "train[:10%]",
+}
 
 
 class TestPreprocess:
@@ -20,13 +25,7 @@ class TestPreprocess:
                 "base_model": "Qwen/Qwen2.5-0.5B",
                 "sequence_len": 2048,
                 "val_set_size": 0.01,
-                "datasets": [
-                    {
-                        "path": "tatsu-lab/alpaca",
-                        "type": "alpaca",
-                        "split": "train[:10%]",
-                    },
-                ],
+                "datasets": [ALPACA_DATASET],
                 "num_epochs": 1,
                 "micro_batch_size": 2,
                 "gradient_accumulation_steps": 1,
@@ -42,15 +41,16 @@ class TestPreprocess:
         )
 
         # write cfg to yaml file
+        config_path = Path(temp_dir) / "config.yaml"
         Path(temp_dir).mkdir(parents=True, exist_ok=True)
-        with open(Path(temp_dir) / "config.yaml", "w", encoding="utf-8") as fout:
+        with open(config_path, "w", encoding="utf-8") as fout:
             fout.write(yaml.dump(cfg.to_dict(), Dumper=yaml.Dumper))
 
         execute_subprocess_async(
             [
                 "axolotl",
                 "preprocess",
-                str(Path(temp_dir) / "config.yaml"),
+                str(config_path),
             ]
         )
 
