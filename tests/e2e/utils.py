@@ -41,6 +41,11 @@ def most_recent_subdir(path):
     return subdir
 
 
+def alpaca_dataset(split: str = "train[:10%]") -> dict:
+    """Return a standard alpaca dataset config entry for e2e tests."""
+    return {"path": "tatsu-lab/alpaca", "type": "alpaca", "split": split}
+
+
 def require_torch_2_4_1(test_case):
     """
     Decorator marking a test that requires torch >= 2.5.1
