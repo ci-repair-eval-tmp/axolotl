@@ -209,7 +209,11 @@ class AxolotlInputConfig(
         },
     )
     dataset_processes: int | None = Field(
-        default=int(os.environ.get("AXOLOTL_DATASET_PROCESSES", os.cpu_count())),  # type: ignore[type-var]
+        default=(
+            int(os.environ["AXOLOTL_DATASET_PROCESSES"])
+            if "AXOLOTL_DATASET_PROCESSES" in os.environ
+            else os.cpu_count()
+        ),
         json_schema_extra={
             "description": "The maximum number of processes to use while preprocessing your input dataset. This defaults to `os.cpu_count()` if not set."
         },
