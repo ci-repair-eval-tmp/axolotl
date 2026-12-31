@@ -6,26 +6,27 @@ import torch
 from packaging import version
 
 torch_version = str(torch.__version__).split("+", maxsplit=1)[0]
-if version.parse(torch_version) < version.parse("2.6.0"):
-    # no-op - config validation should handle erroring out. this guards a `torch.int4` import being
-    # unavailable in torch < 2.6
-    class TorchIntDType(Enum):
-        """Dummy class for import guarding"""
 
-else:
 
-    class TorchIntDType(Enum):
-        """Torch integer data types"""
+def _get_torch_int_dtype(name: str) -> torch.dtype | str:
+    """Return a torch integer dtype, or its name on torch versions without it."""
+    if version.parse(torch_version) < version.parse("2.6.0"):
+        return name
+    return getattr(torch, name)
 
-        uint1 = torch.uint1  # pylint: disable=invalid-name
-        uint2 = torch.uint2  # pylint: disable=invalid-name
-        uint3 = torch.uint3  # pylint: disable=invalid-name
-        uint4 = torch.uint4  # pylint: disable=invalid-name
-        uint5 = torch.uint5  # pylint: disable=invalid-name
-        uint6 = torch.uint6  # pylint: disable=invalid-name
-        uint7 = torch.uint7  # pylint: disable=invalid-name
-        int4 = torch.int4  # pylint: disable=invalid-name
-        int8 = torch.int8  # pylint: disable=invalid-name
+
+class TorchIntDType(Enum):
+    """Torch integer data types"""
+
+    uint1 = _get_torch_int_dtype("uint1")  # pylint: disable=invalid-name
+    uint2 = _get_torch_int_dtype("uint2")  # pylint: disable=invalid-name
+    uint3 = _get_torch_int_dtype("uint3")  # pylint: disable=invalid-name
+    uint4 = _get_torch_int_dtype("uint4")  # pylint: disable=invalid-name
+    uint5 = _get_torch_int_dtype("uint5")  # pylint: disable=invalid-name
+    uint6 = _get_torch_int_dtype("uint6")  # pylint: disable=invalid-name
+    uint7 = _get_torch_int_dtype("uint7")  # pylint: disable=invalid-name
+    int4 = _get_torch_int_dtype("int4")  # pylint: disable=invalid-name
+    int8 = _get_torch_int_dtype("int8")  # pylint: disable=invalid-name
 
 
 class RLType(str, Enum):
