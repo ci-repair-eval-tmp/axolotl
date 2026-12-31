@@ -1076,7 +1076,10 @@ class ComplexValidationMixin:
         return self
 
     @model_validator(mode="after")
-    def check_tensor_parallel_size(self):
+    def check_tensor_parallel_size_default(self):
+        # NOTE: name must not collide with the before-validator of the same
+        # purpose in OptimizationValidationMixin, otherwise pydantic only
+        # registers one of them and the default is never applied.
         if not self.tensor_parallel_size:
             self.tensor_parallel_size = 1
         return self
