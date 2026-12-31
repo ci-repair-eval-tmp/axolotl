@@ -10,6 +10,7 @@ from functools import wraps
 from pathlib import Path
 
 import torch
+import yaml
 from packaging import version
 from tbparse import SummaryReader
 
@@ -140,6 +141,15 @@ def require_llmcompressor(test_case):
 def is_hopper():
     compute_capability = torch.cuda.get_device_capability()
     return compute_capability == (9, 0)
+
+
+def write_yaml_config(temp_dir: str, cfg: DictDefault) -> Path:
+    """Write a config to a YAML file for CLI tests and return the path."""
+    Path(temp_dir).mkdir(parents=True, exist_ok=True)
+    config_path = Path(temp_dir) / "config.yaml"
+    with open(config_path, "w", encoding="utf-8") as fout:
+        fout.write(yaml.dump(cfg.to_dict(), Dumper=yaml.Dumper))
+    return config_path
 
 
 def check_tensorboard(
