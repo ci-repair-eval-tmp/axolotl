@@ -3,13 +3,11 @@
 from pathlib import Path
 
 import pytest
-import yaml
-from accelerate.test_utils import execute_subprocess_async
 from transformers.testing_utils import get_torch_dist_unique_port
 
 from axolotl.utils.dict import DictDefault
 
-from ...utils import check_tensorboard
+from ...utils import alpaca_dataset, check_tensorboard, run_e2e_command
 
 
 class TestSequenceParallelism:
@@ -42,13 +40,7 @@ class TestSequenceParallelism:
                 "lora_target_linear": True,
                 "lora_modules_to_save": ["embed_tokens", "lm_head"],
                 "special_tokens": {"pad_token": "<|endoftext|>"},
-                "datasets": [
-                    {
-                        "path": "tatsu-lab/alpaca",
-                        "type": "alpaca",
-                        "split": "train[:10%]",
-                    },
-                ],
+                "datasets": alpaca_dataset(),
                 "num_epochs": 1,
                 "max_steps": 8,
                 "micro_batch_size": micro_batch_size,
@@ -72,24 +64,18 @@ class TestSequenceParallelism:
             }
         )
 
-        # write cfg to yaml file
-        Path(temp_dir).mkdir(parents=True, exist_ok=True)
-        with open(Path(temp_dir) / "config.yaml", "w", encoding="utf-8") as fout:
-            fout.write(yaml.dump(cfg.to_dict(), Dumper=yaml.Dumper))
-
-        execute_subprocess_async(
-            [
-                "accelerate",
-                "launch",
-                "--num-processes",
-                "2",
-                "--main_process_port",
-                f"{get_torch_dist_unique_port()}",
-                "-m",
-                "axolotl.cli.train",
-                str(Path(temp_dir) / "config.yaml"),
-            ]
-        )
+        command = [
+            "accelerate",
+            "launch",
+            "--num-processes",
+            "2",
+            "--main_process_port",
+            f"{get_torch_dist_unique_port()}",
+            "-m",
+            "axolotl.cli.train",
+            str(Path(temp_dir) / "config.yaml"),
+        ]
+        run_e2e_command(temp_dir, cfg, command)
 
         check_tensorboard(
             temp_dir + "/runs",
